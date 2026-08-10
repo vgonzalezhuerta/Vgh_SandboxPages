@@ -19,6 +19,7 @@
     --pen-r:#C42F26;
     --pen-b:#17548C;
     --pen-g:#1B7A57;
+    --pen-v:#6E3D8F;
     --amber:#9E6210;
     --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
     --cond:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
@@ -47,7 +48,7 @@
 
   /* --- registrador de trazos --- */
   .recorder{position:relative;border:1px solid var(--rule);background:var(--panel);margin:14px 0;overflow:hidden}
-  .recorder canvas{display:block;width:100%;height:172px}
+  .recorder canvas{display:block;width:100%;height:216px}
   .recorder .needle{position:absolute;top:0;right:22px;width:1px;height:100%;background:rgba(12,36,48,.35)}
   .rec-foot{display:flex;flex-wrap:wrap;gap:4px 16px;border-top:1px solid var(--rule);padding:6px 10px;font-family:var(--cond);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
   .key{display:inline-flex;align-items:center;gap:6px}
@@ -85,6 +86,7 @@
   .card .act{margin-top:10px}
   .card button{padding:8px 11px;font-size:12px}
 
+  .dial{display:block;width:100%;max-width:230px;aspect-ratio:1/1;margin:12px auto 2px}
   .meter{height:8px;background:rgba(12,36,48,.1);margin-top:6px;overflow:hidden}
   .meter i{display:block;height:100%;width:0%;background:var(--pen-g);transition:width .08s linear}
 
@@ -111,7 +113,8 @@
     <div class="rec-foot">
       <span class="key"><i style="background:var(--pen-r)"></i>Aceleración</span>
       <span class="key"><i style="background:var(--pen-b)"></i>Giro</span>
-      <span class="key"><i style="background:var(--pen-g)"></i>Inclinación</span>
+      <span class="key"><i style="background:var(--pen-g)"></i>Cabeceo</span>
+      <span class="key"><i style="background:var(--pen-v)"></i>Alabeo</span>
     </div>
   </section>
 
@@ -155,7 +158,8 @@
         <div><dt>alabeo</dt><dd id="ogamma">—</dd></div>
         <div><dt>referencia</dt><dd id="oabs" class="small">—</dd></div>
       </dl>
-      <p class="note">El rumbo absoluto solo aparece si el móvil tiene magnetómetro calibrado.</p>
+      <canvas id="dial" class="dial" aria-label="Rosa de los vientos con nivel de burbuja"></canvas>
+      <p class="note">La rosa gira con el rumbo; la burbuja marca la inclinación. El rumbo absoluto solo aparece si el móvil tiene magnetómetro calibrado.</p>
     </article>
 
     <article class="card">
@@ -292,9 +296,10 @@
   /* ---------- registrador ---------- */
   const cv = $("strip"), ctx = cv.getContext("2d");
   const lanes = [
-    {label:"ACEL", color:"#C42F26", get:() => state.amag, min:0,  max:25},
-    {label:"GIRO", color:"#17548C", get:() => state.gmag, min:0,  max:360},
-    {label:"INCL", color:"#1B7A57", get:() => state.beta, min:-90,max:90}
+    {label:"ACEL m/s²", color:"#C42F26", get:() => state.amag,  min:0,   max:25},
+    {label:"GIRO °/s",  color:"#17548C", get:() => state.gmag,  min:0,   max:360},
+    {label:"CABECEO °", color:"#1B7A57", get:() => state.beta,  min:-90, max:90},
+    {label:"ALABEO °",  color:"#6E3D8F", get:() => state.gamma, min:-90, max:90}
   ];
   let W = 0, H = 0, N = 0, buf = lanes.map(() => []);
   function resize(){
@@ -305,7 +310,7 @@
     N = Math.floor(W/2);
     buf = buf.map(b => b.slice(-N));
   }
-  const state = {amag:null, gmag:null, beta:null};
+  const state = {amag:null, gmag:null, beta:null, gamma:null, head:null};
   function push(){
     lanes.forEach((l,i) => { buf[i].push(l.get()); if (buf[i].length > N) buf[i].shift(); });
   }
@@ -323,6 +328,13 @@
       ctx.font = "600 9px 'IBM Plex Sans Condensed',sans-serif";
       ctx.fillStyle = l.color; ctx.globalAlpha = .8;
       ctx.fillText(l.label, 6, top+12); ctx.globalAlpha = 1;
+      if (l.min < 0 && l.max > 0){
+        const zy = top + lh - pad - ((0 - l.min)/(l.max - l.min))*(lh - pad*2);
+        ctx.save(); ctx.setLineDash([3,4]);
+        ctx.strokeStyle = "rgba(12,36,48,.3)"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0, zy+.5); ctx.lineTo(W, zy+.5); ctx.stroke();
+        ctx.restore();
+      }
       const d = buf[i]; if (!d.length) return;
       ctx.strokeStyle = l.color; ctx.lineWidth = 1.6;
       ctx.lineJoin = "round"; ctx.beginPath();
@@ -338,13 +350,86 @@
       ctx.stroke();
     });
   }
+  /* ---------- rosa de los vientos + nivel ---------- */
+  const dl = $("dial"), dctx = dl.getContext("2d");
+  let DW = 220, DH = 220;
+  function resizeDial(){
+    const r = dl.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio||1, 2.5);
+    DW = Math.max(120, Math.round(r.width)); DH = Math.max(120, Math.round(r.height) || DW);
+    dl.width = DW*dpr; dl.height = DH*dpr;
+    dctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  const CARD = ["N","E","S","O"];
+  function drawDial(){
+    const cx = DW/2, cy = DH/2, R = Math.min(DW,DH)/2 - 12;
+    const live = state.head !== null;
+    dctx.clearRect(0,0,DW,DH);
+
+    dctx.save(); dctx.translate(cx,cy);
+    dctx.globalAlpha = live ? 1 : .3;
+    dctx.rotate(-(state.head||0)*Math.PI/180);
+    for (let a = 0; a < 360; a += 5){
+      const major = a % 90 === 0, mid = a % 30 === 0;
+      const len = major ? 11 : mid ? 7 : 4;
+      const rad = (a-90)*Math.PI/180;
+      dctx.beginPath();
+      dctx.strokeStyle = a === 0 ? "#C42F26" : "rgba(12,36,48,.45)";
+      dctx.lineWidth = major ? 1.8 : 1;
+      dctx.moveTo(Math.cos(rad)*R, Math.sin(rad)*R);
+      dctx.lineTo(Math.cos(rad)*(R-len), Math.sin(rad)*(R-len));
+      dctx.stroke();
+    }
+    dctx.font = "700 12px 'IBM Plex Sans Condensed',sans-serif";
+    dctx.textAlign = "center"; dctx.textBaseline = "middle";
+    CARD.forEach((c,i) => {
+      const rad = (i*90-90)*Math.PI/180, rr = R-24;
+      dctx.save();
+      dctx.translate(Math.cos(rad)*rr, Math.sin(rad)*rr);
+      dctx.rotate((state.head||0)*Math.PI/180);       // letras siempre legibles
+      dctx.fillStyle = i === 0 ? "#C42F26" : "#4A717F";
+      dctx.fillText(c, 0, 0);
+      dctx.restore();
+    });
+    dctx.restore();
+    dctx.globalAlpha = 1;
+
+    dctx.strokeStyle = "rgba(12,36,48,.28)"; dctx.lineWidth = 1;
+    dctx.beginPath(); dctx.arc(cx,cy,R,0,Math.PI*2); dctx.stroke();
+
+    // índice fijo de proa
+    dctx.fillStyle = "#C42F26"; dctx.beginPath();
+    dctx.moveTo(cx, cy-R+3); dctx.lineTo(cx-5, cy-R-7); dctx.lineTo(cx+5, cy-R-7);
+    dctx.closePath(); dctx.fill();
+
+    // nivel de burbuja: gamma en x, beta en y
+    const ri = R - 42;
+    dctx.strokeStyle = "rgba(12,36,48,.16)";
+    [ri/3, ri*2/3, ri].forEach(r => { dctx.beginPath(); dctx.arc(cx,cy,r,0,Math.PI*2); dctx.stroke(); });
+    dctx.beginPath();
+    dctx.moveTo(cx-ri,cy); dctx.lineTo(cx+ri,cy);
+    dctx.moveTo(cx,cy-ri); dctx.lineTo(cx,cy+ri); dctx.stroke();
+
+    if (state.beta !== null && state.gamma !== null){
+      const cl = v => Math.max(-1, Math.min(1, v/45));
+      const bx = cx + cl(state.gamma)*ri, by = cy + cl(state.beta)*ri;
+      dctx.strokeStyle = "rgba(27,122,87,.35)"; dctx.beginPath();
+      dctx.moveTo(cx,cy); dctx.lineTo(bx,by); dctx.stroke();
+      dctx.fillStyle = "#1B7A57"; dctx.beginPath();
+      dctx.arc(bx,by,6.5,0,Math.PI*2); dctx.fill();
+    }
+
+    dctx.font = "500 13px 'IBM Plex Mono',monospace";
+    dctx.fillStyle = live ? "#0C2430" : "#4A717F";
+    dctx.fillText(live ? Math.round(state.head)+"°" : "sin datos", cx, cy + R - 6);
+  }
+
   let last = 0;
   function loop(ts){
-    if (ts - last > 40){ push(); draw(); last = ts; }
+    if (ts - last > 40){ push(); draw(); drawDial(); last = ts; }
     requestAnimationFrame(loop);
   }
-  window.addEventListener("resize", resize);
-  resize(); requestAnimationFrame(loop);
+  window.addEventListener("resize", () => { resize(); resizeDial(); });
+  resize(); resizeDial(); requestAnimationFrame(loop);
 
   /* ---------- movimiento y orientación ---------- */
   let motionSeen = false, oriSeen = false, absSeen = false, headSmooth = null;
@@ -387,7 +472,7 @@
     set("obeta", num(e.beta,0)+"°");
     set("ogamma", num(e.gamma,0)+"°");
     set("oabs", isAbs ? (iosCompass ? "brújula (iOS)" : "absoluta") : "relativa · sin brújula");
-    state.beta = e.beta;
+    state.beta = e.beta; state.gamma = e.gamma; state.head = headSmooth;
     report.orientacion = {rumbo:headSmooth, absoluta:isAbs, beta:e.beta, gamma:e.gamma};
     chip("s-ori","live", isAbs ? "Absoluta" : "Relativa");
   }
