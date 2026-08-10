@@ -347,7 +347,7 @@
   resize(); requestAnimationFrame(loop);
 
   /* ---------- movimiento y orientación ---------- */
-  let motionSeen = false, oriSeen = false;
+  let motionSeen = false, oriSeen = false, absSeen = false, headSmooth = null;
   function onMotion(e){
     motionSeen = true;
     const a = e.accelerationIncludingGravity || e.acceleration;
@@ -367,23 +367,41 @@
       chip("s-gyro","live","En vivo");
     }
   }
-  function onOrient(e){
+  function onOrient(e, fromAbsolute){
+    const iosCompass = typeof e.webkitCompassHeading === "number";
+    const isAbs = fromAbsolute === true || e.absolute === true || iosCompass;
+    if (isAbs) absSeen = true;
+    else if (absSeen) return;            // ya hay referencia absoluta: ignora la relativa
+    if (e.alpha === null && e.beta === null) return;
     oriSeen = true;
-    const head = (typeof e.webkitCompassHeading === "number") ? e.webkitCompassHeading
-               : (e.alpha !== null ? (360 - e.alpha) % 360 : null);
-    set("ohead", head === null ? "—" : num(head,0)+"°");
+    const raw = iosCompass ? e.webkitCompassHeading
+              : (e.alpha !== null ? (360 - e.alpha) % 360 : null);
+    if (raw !== null){
+      if (headSmooth === null) headSmooth = raw;
+      else {
+        const d = ((raw - headSmooth + 540) % 360) - 180;   // camino más corto
+        headSmooth = (headSmooth + d*0.25 + 360) % 360;
+      }
+    }
+    set("ohead", headSmooth === null ? "—" : num(headSmooth,0)+"°");
     set("obeta", num(e.beta,0)+"°");
     set("ogamma", num(e.gamma,0)+"°");
-    set("oabs", e.absolute ? "absoluta" : (typeof e.webkitCompassHeading === "number" ? "brújula iOS" : "relativa"));
+    set("oabs", isAbs ? (iosCompass ? "brújula (iOS)" : "absoluta") : "relativa · sin brújula");
     state.beta = e.beta;
-    report.orientacion = {rumbo:head, beta:e.beta, gamma:e.gamma};
-    chip("s-ori","live","En vivo");
+    report.orientacion = {rumbo:headSmooth, absoluta:isAbs, beta:e.beta, gamma:e.gamma};
+    chip("s-ori","live", isAbs ? "Absoluta" : "Relativa");
   }
 
   function startMotion(){
     window.addEventListener("devicemotion", onMotion);
-    window.addEventListener("deviceorientationabsolute", onOrient);
-    window.addEventListener("deviceorientation", onOrient);
+    const relay = e => onOrient(e, false);
+    if ("ondeviceorientationabsolute" in window){
+      window.addEventListener("deviceorientationabsolute", e => onOrient(e, true));
+      // reserva: si el magnetómetro no responde, cae a la orientación relativa
+      setTimeout(() => { if (!absSeen) window.addEventListener("deviceorientation", relay); }, 1500);
+    } else {
+      window.addEventListener("deviceorientation", relay);
+    }
     setTimeout(() => {
       if (!motionSeen) chip("s-accel","err","Sin datos"), chip("s-gyro","err","Sin datos");
       if (!oriSeen) chip("s-ori","err","Sin datos");
