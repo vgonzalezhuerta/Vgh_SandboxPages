@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Estación de sensores</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#D9E5EA;
+    --panel:#F3F8F9;
+    --grid:#BCD0D8;
+    --ink:#0C2430;
+    --ink-2:#4A717F;
+    --rule:rgba(12,36,48,.22);
+    --pen-r:#C42F26;
+    --pen-b:#17548C;
+    --pen-g:#1B7A57;
+    --amber:#9E6210;
+    --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+    --cond:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px,transparent 1px),
+      linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+    background-size:24px 24px,24px 24px;
+    color:var(--ink);
+    font-family:var(--mono);
+    font-size:14px;
+    line-height:1.45;
+    padding:16px 14px calc(40px + env(safe-area-inset-bottom));
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:760px;margin:0 auto}
+
+  header.masthead{border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:14px}
+  .eyebrow{font-family:var(--cond);font-weight:600;letter-spacing:.22em;text-transform:uppercase;font-size:11px;color:var(--ink-2);margin:0}
+  h1{font-family:var(--cond);font-weight:700;font-size:clamp(30px,10vw,46px);line-height:.95;letter-spacing:-.01em;text-transform:uppercase;margin:4px 0 6px}
+  .sub{margin:0;font-size:12.5px;color:var(--ink-2);max-width:52ch}
+
+  /* --- registrador de trazos --- */
+  .recorder{position:relative;border:1px solid var(--rule);background:var(--panel);margin:14px 0;overflow:hidden}
+  .recorder canvas{display:block;width:100%;height:172px}
+  .recorder .needle{position:absolute;top:0;right:22px;width:1px;height:100%;background:rgba(12,36,48,.35)}
+  .rec-foot{display:flex;flex-wrap:wrap;gap:4px 16px;border-top:1px solid var(--rule);padding:6px 10px;font-family:var(--cond);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+  .key{display:inline-flex;align-items:center;gap:6px}
+  .key i{width:14px;height:3px;display:block}
+
+  /* --- controles --- */
+  .controls{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
+  button{
+    font-family:var(--cond);font-weight:600;font-size:13px;letter-spacing:.1em;text-transform:uppercase;
+    background:var(--ink);color:var(--panel);border:1px solid var(--ink);padding:11px 14px;border-radius:2px;cursor:pointer;
+  }
+  button.ghost{background:transparent;color:var(--ink)}
+  button:disabled{opacity:.4;cursor:default}
+  button:focus-visible{outline:3px solid var(--pen-r);outline-offset:2px}
+  @media (hover:hover){button:hover{background:var(--pen-b);border-color:var(--pen-b);color:#fff}}
+
+  /* --- fichas --- */
+  .cards{display:grid;gap:10px;grid-template-columns:1fr}
+  @media(min-width:620px){.cards{grid-template-columns:1fr 1fr}}
+  .card{background:var(--panel);border:1px solid var(--rule);border-top:3px solid var(--ink);padding:10px 12px 12px}
+  .card h2{font-family:var(--cond);font-size:14px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin:0}
+  .card .head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .chip{font-family:var(--cond);font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;padding:2px 7px;border:1px solid currentColor;border-radius:99px;white-space:nowrap}
+  .chip[data-state="live"]{color:var(--pen-g)}
+  .chip[data-state="wait"]{color:var(--amber)}
+  .chip[data-state="off"]{color:var(--ink-2);opacity:.75}
+  .chip[data-state="err"]{color:var(--pen-r)}
+
+  dl.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px 10px;margin:0}
+  dl.readout>div{min-width:0}
+  dt{font-family:var(--cond);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
+  dd{margin:0;font-variant-numeric:tabular-nums;font-size:17px;font-weight:500;overflow-wrap:anywhere}
+  dd.small{font-size:13px;font-weight:400}
+  .note{margin:9px 0 0;font-size:11.5px;color:var(--ink-2);border-top:1px dashed var(--rule);padding-top:7px}
+  .card .act{margin-top:10px}
+  .card button{padding:8px 11px;font-size:12px}
+
+  .meter{height:8px;background:rgba(12,36,48,.1);margin-top:6px;overflow:hidden}
+  .meter i{display:block;height:100%;width:0%;background:var(--pen-g);transition:width .08s linear}
+
+  video{width:100%;max-height:190px;object-fit:cover;background:#0C2430;margin-top:10px;display:none;border:1px solid var(--rule)}
+  video.on{display:block}
+
+  footer{margin-top:20px;border-top:1px solid var(--rule);padding-top:10px;font-size:11.5px;color:var(--ink-2)}
+  code{background:rgba(12,36,48,.07);padding:1px 4px}
+  @media (prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <p class="eyebrow">Registro en vivo · <span id="clock">--:--:--</span></p>
+    <h1>Estación de<br>sensores</h1>
+    <p class="sub">Lee todo lo que este teléfono es capaz de medir. Nada sale del dispositivo: las cifras se calculan aquí y desaparecen al cerrar la página.</p>
+  </header>
+
+  <section class="recorder" aria-label="Registrador de trazos">
+    <canvas id="strip"></canvas>
+    <div class="needle"></div>
+    <div class="rec-foot">
+      <span class="key"><i style="background:var(--pen-r)"></i>Aceleración</span>
+      <span class="key"><i style="background:var(--pen-b)"></i>Giro</span>
+      <span class="key"><i style="background:var(--pen-g)"></i>Inclinación</span>
+    </div>
+  </section>
+
+  <div class="controls">
+    <button id="btnMotion">Activar movimiento</button>
+    <button id="btnGeo" class="ghost">Ubicación</button>
+    <button id="btnMic" class="ghost">Micrófono</button>
+    <button id="btnCam" class="ghost">Cámara</button>
+    <button id="btnCopy" class="ghost">Copiar informe</button>
+  </div>
+  <p class="note" id="hint" style="margin:-8px 0 16px;border:0;padding:0"></p>
+
+  <div class="cards">
+
+    <article class="card">
+      <div class="head"><h2>Acelerómetro</h2><span class="chip" data-state="wait" id="s-accel">En espera</span></div>
+      <dl class="readout">
+        <div><dt>x m/s²</dt><dd id="ax">—</dd></div>
+        <div><dt>y m/s²</dt><dd id="ay">—</dd></div>
+        <div><dt>z m/s²</dt><dd id="az">—</dd></div>
+        <div><dt>módulo</dt><dd id="amag">—</dd></div>
+      </dl>
+      <p class="note">Incluye la gravedad: en reposo sobre la mesa el módulo ronda 9,8.</p>
+    </article>
+
+    <article class="card">
+      <div class="head"><h2>Giroscopio</h2><span class="chip" data-state="wait" id="s-gyro">En espera</span></div>
+      <dl class="readout">
+        <div><dt>alfa °/s</dt><dd id="ga">—</dd></div>
+        <div><dt>beta °/s</dt><dd id="gb">—</dd></div>
+        <div><dt>gamma °/s</dt><dd id="gg">—</dd></div>
+        <div><dt>intervalo</dt><dd id="gint" class="small">—</dd></div>
+      </dl>
+    </article>
+
+    <article class="card">
+      <div class="head"><h2>Orientación</h2><span class="chip" data-state="wait" id="s-ori">En espera</span></div>
+      <dl class="readout">
+        <div><dt>brújula</dt><dd id="ohead">—</dd></div>
+        <div><dt>cabeceo</dt><dd id="obeta">—</dd></div>
+        <div><dt>alabeo</dt><dd id="ogamma">—</dd></div>
+        <div><dt>referencia</dt><dd id="oabs" class="small">—</dd></div>
+      </dl>
+      <p class="note">El rumbo absoluto solo aparece si el móvil tiene magnetómetro calibrado.</p>
+    </article>
+
+    <article class="card">
+      <div class="head"><h2>Magnetómetro</h2><span class="chip" data-state="off" id="s-mag">No disponible</span></div>
+      <dl class="readout">
+        <div><dt>x µT</dt><dd id="mx">—</dd></div>
+        <div><dt>y µT</dt><dd id="my">—</dd></div>
+        <div><dt>z µT</dt><dd id="mz">—</dd></div>
+      </dl>
+      <p class="note">API de sensores genéricos, solo en Chrome para Android.</p>
+    </article>
+
+    <article class="card">
+      <div class="head"><h2>Luz ambiental</h2><span class="chip" data-state="off" id="s-light">No disponible</span></div>
+      <dl class="readout">
+        <div><dt>iluminancia</dt><dd id="lux">—</dd></div>
+      </dl>
+      <p class="note">Casi ningún navegador expone ya este sensor por privacidad.</p>
+    </article>
+
+    <article class="card">
+      <div class="head"><h2>Ubicación</h2><span class="chip" data-state="off" id="s-geo">Sin permiso</span></div>
+      <dl class="readout">
+        <div><dt>latitud</dt><dd id="glat" class="small">—</dd></div>
+        <div><dt>longitud</dt><dd id="glon" class="small">—</dd></div>
+        <div><dt>precisión</dt><dd id="gacc" class="small">—</dd></div>
+        <div><dt>altitud</dt><dd id="galt" class="small">—</dd></div>
+        <div><dt>velocidad</dt><dd id="gspd" class="small">—</dd></div>
+        <div><dt>rumbo</dt><dd id="gbrg" class="small">—</dd></div>
+      </dl>
+    </article>
+
+    <article class="card">
+      <div class="head"><h2>Micrófono</h2><span class="chip" data-state="off" id="s-mic">Sin permiso</span></div>
+      <dl class="readout">
+        <div><dt>nivel</dt><dd id="mdb">—</dd></div>
+        <div><dt>tono dominante</dt><dd id="mhz" class="small">—</dd></div>
+      </dl>
+      <div class="meter"><i id="mbar"></i></div>
+      <p class="note">Mide volumen relativo, no decibelios calibrados. El audio no se graba.</p>
+    </article>
+
+    <article class="card">
+      <div class="head"><h2>Cámara</h2><span class="chip" data-state="off" id="s-cam">Sin permiso</span></div>
+      <dl class="readout">
+        <div><dt>cámaras</dt><dd id="ccount">—</dd></div>
+        <div><dt>resolución</dt><dd id="cres" class="small">—</dd></div>
+      </dl>
+      <video id="preview" playsinline muted></video>
+      <div class="act"><button id="btnCamFlip" class="ghost" disabled>Cambiar cámara</button></div>
+    </article>
+
+    <article class="card">
+      <div class="head"><h2>Batería</h2><span class="chip" data-state="off" id="s-bat">No disponible</span></div>
+      <dl class="readout">
+        <div><dt>carga</dt><dd id="blevel">—</dd></div>
+        <div><dt>estado</dt><dd id="bstate" class="small">—</dd></div>
+        <div><dt>restante</dt><dd id="btime" class="small">—</dd></div>
+      </dl>
+    </article>
+
+    <article class="card">
+      <div class="head"><h2>Red</h2><span class="chip" data-state="live" id="s-net">En vivo</span></div>
+      <dl class="readout">
+        <div><dt>conexión</dt><dd id="nstate" class="small">—</dd></div>
+        <div><dt>tipo</dt><dd id="ntype" class="small">—</dd></div>
+        <div><dt>bajada</dt><dd id="ndown" class="small">—</dd></div>
+        <div><dt>latencia</dt><dd id="nrtt" class="small">—</dd></div>
+      </dl>
+    </article>
+
+    <article class="card">
+      <div class="head"><h2>Pantalla</h2><span class="chip" data-state="live" id="s-scr">En vivo</span></div>
+      <dl class="readout">
+        <div><dt>resolución</dt><dd id="pres" class="small">—</dd></div>
+        <div><dt>ventana</dt><dd id="pwin" class="small">—</dd></div>
+        <div><dt>densidad</dt><dd id="pdpr" class="small">—</dd></div>
+        <div><dt>orientación</dt><dd id="pori" class="small">—</dd></div>
+      </dl>
+    </article>
+
+    <article class="card">
+      <div class="head"><h2>Táctil</h2><span class="chip" data-state="live" id="s-touch">En vivo</span></div>
+      <dl class="readout">
+        <div><dt>x / y</dt><dd id="txy" class="small">—</dd></div>
+        <div><dt>presión</dt><dd id="tpre" class="small">—</dd></div>
+        <div><dt>entrada</dt><dd id="ttype" class="small">—</dd></div>
+        <div><dt>dedos máx.</dt><dd id="tmax" class="small">—</dd></div>
+      </dl>
+      <p class="note">Toca y arrastra por la pantalla para ver los valores.</p>
+    </article>
+
+    <article class="card">
+      <div class="head"><h2>Vibración</h2><span class="chip" data-state="off" id="s-vib">No disponible</span></div>
+      <dl class="readout">
+        <div><dt>actuador</dt><dd id="vstate" class="small">—</dd></div>
+      </dl>
+      <div class="act"><button id="btnVib" class="ghost" disabled>Probar vibración</button></div>
+    </article>
+
+    <article class="card">
+      <div class="head"><h2>Equipo</h2><span class="chip" data-state="live">En vivo</span></div>
+      <dl class="readout">
+        <div><dt>núcleos</dt><dd id="hcpu">—</dd></div>
+        <div><dt>memoria</dt><dd id="hmem">—</dd></div>
+        <div><dt>plataforma</dt><dd id="hplat" class="small">—</dd></div>
+        <div><dt>idioma</dt><dd id="hlang" class="small">—</dd></div>
+      </dl>
+      <p class="note" id="hua"></p>
+    </article>
+
+  </div>
+
+  <footer>
+    Algunas medidas necesitan una página segura (https) y permiso explícito. Dentro de un marco embebido el navegador puede bloquear cámara, micrófono o ubicación: descarga este archivo y ábrelo directamente en el navegador del móvil para tener acceso completo.
+  </footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const set = (id, v) => { const el = $(id); if (el && el.textContent !== v) el.textContent = v; };
+  const num = (v, d=2) => (v === null || v === undefined || Number.isNaN(v)) ? "—" : Number(v).toFixed(d);
+  const chip = (id, state, text) => { const el = $(id); if (!el) return; el.dataset.state = state; el.textContent = text; };
+  const report = {};
+
+  /* ---------- reloj ---------- */
+  setInterval(() => {
+    const d = new Date();
+    set("clock", d.toLocaleTimeString("es-ES", {hour12:false}));
+  }, 1000);
+
+  /* ---------- registrador ---------- */
+  const cv = $("strip"), ctx = cv.getContext("2d");
+  const lanes = [
+    {label:"ACEL", color:"#C42F26", get:() => state.amag, min:0,  max:25},
+    {label:"GIRO", color:"#17548C", get:() => state.gmag, min:0,  max:360},
+    {label:"INCL", color:"#1B7A57", get:() => state.beta, min:-90,max:90}
+  ];
+  let W = 0, H = 0, N = 0, buf = lanes.map(() => []);
+  function resize(){
+    const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio||1, 2.5);
+    W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
+    cv.width = W*dpr; cv.height = H*dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    N = Math.floor(W/2);
+    buf = buf.map(b => b.slice(-N));
+  }
+  const state = {amag:null, gmag:null, beta:null};
+  function push(){
+    lanes.forEach((l,i) => { buf[i].push(l.get()); if (buf[i].length > N) buf[i].shift(); });
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle = "#F3F8F9"; ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle = "rgba(12,36,48,.09)"; ctx.lineWidth = 1;
+    for (let x = W % 16; x < W; x += 16){ ctx.beginPath(); ctx.moveTo(x+.5,0); ctx.lineTo(x+.5,H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 16){ ctx.beginPath(); ctx.moveTo(0,y+.5); ctx.lineTo(W,y+.5); ctx.stroke(); }
+    const lh = H/lanes.length;
+    lanes.forEach((l,i) => {
+      const top = i*lh, pad = 9;
+      ctx.strokeStyle = "rgba(12,36,48,.18)"; ctx.beginPath();
+      ctx.moveTo(0, top+lh-.5); ctx.lineTo(W, top+lh-.5); ctx.stroke();
+      ctx.font = "600 9px 'IBM Plex Sans Condensed',sans-serif";
+      ctx.fillStyle = l.color; ctx.globalAlpha = .8;
+      ctx.fillText(l.label, 6, top+12); ctx.globalAlpha = 1;
+      const d = buf[i]; if (!d.length) return;
+      ctx.strokeStyle = l.color; ctx.lineWidth = 1.6;
+      ctx.lineJoin = "round"; ctx.beginPath();
+      let started = false;
+      for (let k = 0; k < d.length; k++){
+        const v = d[k];
+        if (v === null || v === undefined || Number.isNaN(v)){ started = false; continue; }
+        const t = Math.min(1, Math.max(0, (v - l.min)/(l.max - l.min)));
+        const x = W - (d.length - k)*2;
+        const y = top + lh - pad - t*(lh - pad*2);
+        if (!started){ ctx.moveTo(x,y); started = true; } else ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+    });
+  }
+  let last = 0;
+  function loop(ts){
+    if (ts - last > 40){ push(); draw(); last = ts; }
+    requestAnimationFrame(loop);
+  }
+  window.addEventListener("resize", resize);
+  resize(); requestAnimationFrame(loop);
+
+  /* ---------- movimiento y orientación ---------- */
+  let motionSeen = false, oriSeen = false;
+  function onMotion(e){
+    motionSeen = true;
+    const a = e.accelerationIncludingGravity || e.acceleration;
+    if (a && a.x !== null){
+      set("ax", num(a.x)); set("ay", num(a.y)); set("az", num(a.z));
+      const m = Math.hypot(a.x||0, a.y||0, a.z||0);
+      set("amag", num(m)); state.amag = m;
+      report.acel = {x:a.x, y:a.y, z:a.z};
+      chip("s-accel","live","En vivo");
+    }
+    const r = e.rotationRate;
+    if (r && (r.alpha !== null || r.beta !== null)){
+      set("ga", num(r.alpha,1)); set("gb", num(r.beta,1)); set("gg", num(r.gamma,1));
+      set("gint", e.interval ? e.interval.toFixed(1)+" ms" : "—");
+      state.gmag = Math.hypot(r.alpha||0, r.beta||0, r.gamma||0);
+      report.giro = {alpha:r.alpha, beta:r.beta, gamma:r.gamma};
+      chip("s-gyro","live","En vivo");
+    }
+  }
+  function onOrient(e){
+    oriSeen = true;
+    const head = (typeof e.webkitCompassHeading === "number") ? e.webkitCompassHeading
+               : (e.alpha !== null ? (360 - e.alpha) % 360 : null);
+    set("ohead", head === null ? "—" : num(head,0)+"°");
+    set("obeta", num(e.beta,0)+"°");
+    set("ogamma", num(e.gamma,0)+"°");
+    set("oabs", e.absolute ? "absoluta" : (typeof e.webkitCompassHeading === "number" ? "brújula iOS" : "relativa"));
+    state.beta = e.beta;
+    report.orientacion = {rumbo:head, beta:e.beta, gamma:e.gamma};
+    chip("s-ori","live","En vivo");
+  }
+
+  function startMotion(){
+    window.addEventListener("devicemotion", onMotion);
+    window.addEventListener("deviceorientationabsolute", onOrient);
+    window.addEventListener("deviceorientation", onOrient);
+    setTimeout(() => {
+      if (!motionSeen) chip("s-accel","err","Sin datos"), chip("s-gyro","err","Sin datos");
+      if (!oriSeen) chip("s-ori","err","Sin datos");
+      if (!motionSeen && !oriSeen)
+        $("hint").textContent = "El navegador no envía datos de movimiento. Suele pasar en escritorio, en páginas sin https o dentro de un marco embebido.";
+    }, 2500);
+  }
+
+  $("btnMotion").addEventListener("click", async () => {
+    const needs = typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function";
+    try{
+      if (needs){
+        const a = await DeviceMotionEvent.requestPermission();
+        if (typeof DeviceOrientationEvent.requestPermission === "function") await DeviceOrientationEvent.requestPermission();
+        if (a !== "granted"){ chip("s-accel","err","Denegado"); chip("s-gyro","err","Denegado"); chip("s-ori","err","Denegado"); return; }
+      }
+      startMotion(); startGenericSensors();
+      $("btnMotion").disabled = true; $("btnMotion").textContent = "Movimiento activo";
+    }catch(err){
+      $("hint").textContent = "No se pudo pedir el permiso de movimiento: " + err.message;
+    }
+  });
+
+  /* ---------- sensores genéricos (Chrome Android) ---------- */
+  function startGenericSensors(){
+    try{
+      if ("Magnetometer" in window){
+        const s = new Magnetometer({frequency:10});
+        s.addEventListener("reading", () => {
+          set("mx", num(s.x,1)); set("my", num(s.y,1)); set("mz", num(s.z,1));
+          report.magnetometro = {x:s.x,y:s.y,z:s.z};
+          chip("s-mag","live","En vivo");
+        });
+        s.addEventListener("error", () => chip("s-mag","err","Bloqueado"));
+        s.start();
+      }
+    }catch(e){ chip("s-mag","err","Bloqueado"); }
+    try{
+      if ("AmbientLightSensor" in window){
+        const s = new AmbientLightSensor({frequency:2});
+        s.addEventListener("reading", () => {
+          set("lux", num(s.illuminance,0)+" lx");
+          report.luz = s.illuminance;
+          chip("s-light","live","En vivo");
+        });
+        s.addEventListener("error", () => chip("s-light","err","Bloqueado"));
+        s.start();
+      }
+    }catch(e){ chip("s-light","err","Bloqueado"); }
+  }
+  startGenericSensors();
+
+  /* ---------- ubicación ---------- */
+  $("btnGeo").addEventListener("click", () => {
+    if (!navigator.geolocation){ chip("s-geo","off","No disponible"); return; }
+    chip("s-geo","wait","Buscando");
+    navigator.geolocation.watchPosition(p => {
+      const c = p.coords;
+      set("glat", c.latitude.toFixed(5)); set("glon", c.longitude.toFixed(5));
+      set("gacc", "±"+num(c.accuracy,0)+" m");
+      set("galt", c.altitude === null ? "—" : num(c.altitude,0)+" m");
+      set("gspd", c.speed === null ? "—" : num(c.speed*3.6,1)+" km/h");
+      set("gbrg", c.heading === null ? "—" : num(c.heading,0)+"°");
+      report.ubicacion = {lat:c.latitude, lon:c.longitude, precision:c.accuracy};
+      chip("s-geo","live","En vivo");
+    }, err => {
+      chip("s-geo","err", err.code === 1 ? "Denegado" : "Sin señal");
+    }, {enableHighAccuracy:true, maximumAge:1000, timeout:15000});
+  });
+
+  /* ---------- micrófono ---------- */
+  $("btnMic").addEventListener("click", async () => {
+    if (!navigator.mediaDevices?.getUserMedia){ chip("s-mic","off","No disponible"); return; }
+    chip("s-mic","wait","Pidiendo");
+    try{
+      const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const ac = new AC(); await ac.resume();
+      const src = ac.createMediaStreamSource(stream);
+      const an = ac.createAnalyser(); an.fftSize = 2048; src.connect(an);
+      const time = new Float32Array(an.fftSize), freq = new Uint8Array(an.frequencyBinCount);
+      chip("s-mic","live","En vivo");
+      $("btnMic").disabled = true;
+      (function tick(){
+        an.getFloatTimeDomainData(time);
+        let sum = 0; for (let i=0;i<time.length;i++) sum += time[i]*time[i];
+        const rms = Math.sqrt(sum/time.length);
+        const db = 20*Math.log10(Math.max(rms, 1e-7));
+        set("mdb", num(db,0)+" dB");
+        $("mbar").style.width = Math.min(100, Math.max(0, (db+70)/70*100)) + "%";
+        an.getByteFrequencyData(freq);
+        let peak = 0, pi = 0;
+        for (let i=1;i<freq.length;i++) if (freq[i] > peak){ peak = freq[i]; pi = i; }
+        set("mhz", peak > 40 ? Math.round(pi*ac.sampleRate/an.fftSize)+" Hz" : "—");
+        report.microfono = Math.round(db);
+        requestAnimationFrame(tick);
+      })();
+    }catch(err){ chip("s-mic","err", err.name === "NotAllowedError" ? "Denegado" : "Bloqueado"); }
+  });
+
+  /* ---------- cámara ---------- */
+  let camStream = null, facing = "environment";
+  async function startCam(){
+    if (!navigator.mediaDevices?.getUserMedia){ chip("s-cam","off","No disponible"); return; }
+    chip("s-cam","wait","Pidiendo");
+    try{
+      if (camStream) camStream.getTracks().forEach(t => t.stop());
+      camStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:facing}});
+      const v = $("preview"); v.srcObject = camStream; v.classList.add("on"); await v.play();
+      const s = camStream.getVideoTracks()[0].getSettings();
+      set("cres", (s.width||"?")+"×"+(s.height||"?")+(s.frameRate?" · "+Math.round(s.frameRate)+" fps":""));
+      const devs = await navigator.mediaDevices.enumerateDevices();
+      const cams = devs.filter(d => d.kind === "videoinput");
+      set("ccount", String(cams.length));
+      $("btnCamFlip").disabled = cams.length < 2;
+      report.camara = {n:cams.length, res:(s.width+"x"+s.height)};
+      chip("s-cam","live","En vivo");
+      $("btnCam").textContent = "Apagar cámara";
+    }catch(err){ chip("s-cam","err", err.name === "NotAllowedError" ? "Denegado" : "Bloqueado"); }
+  }
+  $("btnCam").addEventListener("click", () => {
+    if (camStream){
+      camStream.getTracks().forEach(t => t.stop()); camStream = null;
+      $("preview").classList.remove("on"); $("btnCam").textContent = "Cámara";
+      chip("s-cam","off","Apagada");
+    } else startCam();
+  });
+  $("btnCamFlip").addEventListener("click", () => {
+    facing = facing === "environment" ? "user" : "environment"; startCam();
+  });
+
+  /* ---------- batería ---------- */
+  if (navigator.getBattery){
+    navigator.getBattery().then(b => {
+      const upd = () => {
+        set("blevel", Math.round(b.level*100)+" %");
+        set("bstate", b.charging ? "cargando" : "en batería");
+        const t = b.charging ? b.chargingTime : b.dischargingTime;
+        set("btime", (t && isFinite(t)) ? Math.floor(t/3600)+" h "+Math.floor(t%3600/60)+" min" : "—");
+        report.bateria = Math.round(b.level*100);
+        chip("s-bat","live","En vivo");
+      };
+      upd();
+      ["levelchange","chargingchange","chargingtimechange","dischargingtimechange"].forEach(ev => b.addEventListener(ev, upd));
+    }).catch(() => chip("s-bat","off","No disponible"));
+  }
+
+  /* ---------- red ---------- */
+  function net(){
+    set("nstate", navigator.onLine ? "en línea" : "sin conexión");
+    const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (c){
+      set("ntype", c.effectiveType || c.type || "—");
+      set("ndown", c.downlink ? c.downlink+" Mb/s" : "—");
+      set("nrtt", c.rtt ? c.rtt+" ms" : "—");
+      report.red = {tipo:c.effectiveType, downlink:c.downlink, rtt:c.rtt};
+    } else { set("ntype","no expuesto"); }
+  }
+  net();
+  addEventListener("online", net); addEventListener("offline", net);
+  (navigator.connection || {}).addEventListener?.("change", net);
+
+  /* ---------- pantalla ---------- */
+  function scr(){
+    set("pres", screen.width+"×"+screen.height);
+    set("pwin", innerWidth+"×"+innerHeight);
+    set("pdpr", (devicePixelRatio||1).toFixed(2)+"×");
+    const o = screen.orientation?.type || (innerWidth > innerHeight ? "landscape" : "portrait");
+    set("pori", o.startsWith("landscape") ? "horizontal" : "vertical");
+    report.pantalla = screen.width+"x"+screen.height+" @"+(devicePixelRatio||1);
+  }
+  scr(); addEventListener("resize", scr);
+  screen.orientation?.addEventListener("change", scr);
+
+  /* ---------- táctil ---------- */
+  set("tmax", String(navigator.maxTouchPoints || 0));
+  addEventListener("pointermove", e => {
+    set("txy", Math.round(e.clientX)+" / "+Math.round(e.clientY));
+    set("tpre", e.pressure ? e.pressure.toFixed(3) : "—");
+    set("ttype", e.pointerType || "—");
+  }, {passive:true});
+
+  /* ---------- vibración ---------- */
+  if ("vibrate" in navigator){
+    chip("s-vib","live","Disponible"); set("vstate","presente");
+    $("btnVib").disabled = false;
+    $("btnVib").addEventListener("click", () => navigator.vibrate([120,70,120,70,220]));
+  } else { set("vstate","ausente"); }
+
+  /* ---------- equipo ---------- */
+  set("hcpu", String(navigator.hardwareConcurrency || "—"));
+  set("hmem", navigator.deviceMemory ? "≥"+navigator.deviceMemory+" GB" : "—");
+  set("hplat", navigator.userAgentData?.platform || navigator.platform || "—");
+  set("hlang", navigator.language || "—");
+  $("hua").textContent = navigator.userAgent;
+
+  /* ---------- informe ---------- */
+  $("btnCopy").addEventListener("click", async () => {
+    const txt = "Informe de sensores · " + new Date().toLocaleString("es-ES") + "\n" +
+      JSON.stringify(report, null, 2) + "\n" + navigator.userAgent;
+    try{
+      await navigator.clipboard.writeText(txt);
+      $("btnCopy").textContent = "Informe copiado";
+      setTimeout(() => $("btnCopy").textContent = "Copiar informe", 2000);
+    }catch(e){
+      $("hint").textContent = "El portapapeles está bloqueado aquí. Abre el archivo directamente en el navegador para copiar el informe.";
+    }
+  });
+
+  if (!window.isSecureContext)
+    $("hint").textContent = "Esta página no es segura (https). Muchos sensores quedarán desactivados hasta que la abras por https.";
+})();
+</script>
+</body>
+</html>
