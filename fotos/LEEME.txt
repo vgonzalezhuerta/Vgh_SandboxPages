@@ -13,8 +13,10 @@ comecocos.html  (juego)
     1. El recorte que se haya hecho desde el botón "Caras"
        (se guarda solo en ese navegador).
     2. fotos/caras/<nombre>.png  <- las caras reales del repositorio:
-         depor.png   gafas.png   peque.png   trav.png   papa.png (fruta extra)
+         depor.png   gafas.png   peque.png   papa.png (fruta extra)
        Son recortes circulares de 160x160 px.
+       El cuarto fantasma (libre.png) no tiene foto todavía: mientras no
+       exista ese fichero, lleva una cara genérica dibujada.
     3. Si no hay ninguna, una cara dibujada a mano en canvas.
 
 Para cambiar cualquiera basta con sustituir el fichero; no hay que tocar
