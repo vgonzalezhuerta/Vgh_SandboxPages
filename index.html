@@ -122,8 +122,14 @@ const APPS = [
   {
     href:"comecocos.html", icon:"pac", grupo:"activas", estado:"on",
     name:"Comecocos familiar",
-    desc:"Pac-Man completo en canvas. Los cuatro fantasmas son las caras de la familia; se pueden sustituir por fotos reales recortadas.",
+    desc:"Pac-Man completo en canvas. Los cuatro fantasmas llevan las caras de la familia recortadas de las fotos; la fruta extra es papá.",
     tags:["Canvas 2D","Juego","Sin red"]
+  },
+  {
+    href:"oliva.html", icon:"sol", grupo:"activas", estado:"on",
+    name:"Cuenta atrás para Oliva",
+    desc:"Cuántos días, horas, minutos y segundos quedan para vernos en Oliva. La fecha viaja en el enlace, así que sirve para cualquier quedada.",
+    tags:["Cuenta atrás","Canvas 2D","Compartible"]
   },
   {
     href:"estacion.html", icon:"wave", grupo:"activas", estado:"on",
@@ -156,6 +162,23 @@ const ICONS = {
     g.beginPath(); g.arc(35.8, 19, 1.1, 0, 7); g.fill();
     g.fillStyle = "#F6E7C8";
     for(let i = 0; i < 3; i++) g.fillRect(4 + i*4, 36, 2, 2);
+  },
+  sol(g){
+    const cielo = g.createLinearGradient(0, 0, 0, 44);
+    cielo.addColorStop(0, "#7FA0C4"); cielo.addColorStop(0.55, "#E6BE96"); cielo.addColorStop(1, "#F7C87E");
+    g.fillStyle = cielo; g.fillRect(0, 0, 44, 44);
+    g.fillStyle = "#FFF3C0"; g.beginPath(); g.arc(22, 29, 5.5, 0, Math.PI*2); g.fill();
+    g.fillStyle = "#B9C6D0"; g.fillRect(0, 33, 44, 11);
+    g.fillStyle = "#131C26";
+    g.fillRect(33.2, 12, 1.6, 32);                       // tronco
+    for(let i = 0; i < 7; i++){
+      const a = Math.PI*(1.12 + 0.76*i/6);
+      g.beginPath(); g.moveTo(34, 12);
+      g.quadraticCurveTo(34 + Math.cos(a)*7, 12 + Math.sin(a)*7,
+                         34 + Math.cos(a)*11, 12 + Math.sin(a)*11 + 4);
+      g.lineWidth = 1.6; g.strokeStyle = "#131C26"; g.stroke();
+    }
+    g.fillRect(0, 40, 44, 4);
   },
   wave(g){
     g.fillStyle = "#F3F8F9"; g.fillRect(0, 0, 44, 44);

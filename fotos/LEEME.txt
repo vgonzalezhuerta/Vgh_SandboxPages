@@ -1,0 +1,21 @@
+Fotos que usan las páginas del sandbox.
+
+oliva.html  (cuenta atrás)
+  Fondo, por este orden:
+    1. La foto que cada persona suba desde el botón "Usar mi foto"
+       (se guarda solo en su navegador).
+    2. fotos/oliva.jpg  <- la que ve todo el mundo que abra el enlace.
+       También valen oliva.jpeg, oliva.png u oliva.webp.
+    3. Si no hay ninguna, un atardecer dibujado en canvas.
+
+comecocos.html  (juego)
+  Cada fantasma usa, por este orden:
+    1. El recorte que se haya hecho desde el botón "Caras"
+       (se guarda solo en ese navegador).
+    2. fotos/caras/<nombre>.png  <- las caras reales del repositorio:
+         depor.png   gafas.png   peque.png   trav.png   papa.png (fruta extra)
+       Son recortes circulares de 160x160 px.
+    3. Si no hay ninguna, una cara dibujada a mano en canvas.
+
+Para cambiar cualquiera basta con sustituir el fichero; no hay que tocar
+el código. Conviene que las fotos de fondo no pasen de 1-2 MB.

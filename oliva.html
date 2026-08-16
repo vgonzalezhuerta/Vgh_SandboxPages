@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Cuenta atrás para Oliva</title>
+<meta name="description" content="Cuánto queda para vernos en Oliva.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+    --cond:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+    --sombra:0 2px 18px rgba(10,20,35,.55),0 1px 3px rgba(10,20,35,.6);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:#0d1622;color:#fff;font-family:var(--mono);
+    overflow:hidden;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;
+  }
+
+  .fondo{position:fixed;inset:0;z-index:0}
+  .fondo canvas,.fondo img{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .fondo img{object-fit:cover}
+  .velo{position:fixed;inset:0;z-index:1;pointer-events:none;
+        background:linear-gradient(180deg,rgba(8,16,28,.42) 0%,rgba(8,16,28,.12) 38%,rgba(8,16,28,0) 60%,rgba(8,16,28,.5) 100%)}
+  /* el canvas es un elemento reemplazado: sin width/height explícitos se
+     quedaría en su tamaño intrínseco de 300x150 aunque tenga inset:0 */
+  #fiesta{position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+
+  .capa{position:relative;z-index:3;height:100%;display:flex;flex-direction:column;
+        padding:calc(14px + env(safe-area-inset-top)) 18px calc(14px + env(safe-area-inset-bottom))}
+
+  .top{display:flex;justify-content:space-between;align-items:center;gap:12px;
+       font-family:var(--cond);font-size:11px;letter-spacing:.2em;text-transform:uppercase;
+       color:rgba(255,255,255,.82);text-shadow:var(--sombra)}
+  .top a{color:inherit;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.45);padding-bottom:1px}
+
+  main{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px}
+
+  .cuando{font-family:var(--cond);font-weight:600;font-size:clamp(11px,3.2vw,14px);
+          letter-spacing:.26em;text-transform:uppercase;color:rgba(255,255,255,.9);text-shadow:var(--sombra)}
+
+  .frase{max-width:15ch;font-family:var(--cond);font-weight:700;text-transform:uppercase;
+         font-size:clamp(26px,8.4vw,58px);line-height:1.02;letter-spacing:.01em;text-shadow:var(--sombra)}
+  .frase .n{font-family:var(--mono);font-weight:600;font-variant-numeric:tabular-nums;
+            font-size:clamp(34px,11.5vw,84px);line-height:.95;display:inline-block;
+            color:#FFE9B0;text-shadow:0 2px 22px rgba(255,170,60,.45),0 2px 6px rgba(10,20,35,.7)}
+  .frase .u{opacity:.92}
+  .frase.fin{max-width:18ch;color:#FFE9B0}
+
+  .lugar{font-family:var(--cond);font-weight:700;text-transform:uppercase;
+         font-size:clamp(15px,4.6vw,26px);letter-spacing:.16em;text-shadow:var(--sombra)}
+
+  .barra{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .barra button, .barra label{
+    font-family:var(--cond);font-weight:600;font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:#fff;background:rgba(12,22,36,.42);border:1px solid rgba(255,255,255,.42);
+    padding:9px 13px;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  }
+  .barra button:hover,.barra label:hover{background:rgba(12,22,36,.62);border-color:#fff}
+  .barra button.ok{border-color:#9BE8B4;color:#9BE8B4}
+  .barra input[type=file]{display:none}
+
+  .ajustes{display:none;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;
+           font-family:var(--cond);font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+           color:rgba(255,255,255,.85);text-shadow:var(--sombra)}
+  .ajustes.on{display:flex}
+  .ajustes input[type=datetime-local],.ajustes input[type=text]{
+    font-family:var(--mono);font-size:12px;padding:7px 8px;color:#fff;
+    background:rgba(12,22,36,.55);border:1px solid rgba(255,255,255,.42);
+  }
+  .pie{font-family:var(--cond);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+       text-align:center;color:rgba(255,255,255,.6);text-shadow:var(--sombra)}
+</style>
+</head>
+<body>
+
+<div class="fondo">
+  <canvas id="escena"></canvas>
+  <img id="foto" alt="" hidden>
+</div>
+<div class="velo"></div>
+<canvas id="fiesta"></canvas>
+
+<div class="capa">
+  <div class="top">
+    <a href="index.html">← Índice</a>
+    <span id="cuenta-regresiva-estado">Oliva · Valencia</span>
+  </div>
+
+  <main>
+    <p class="cuando" id="cuando">—</p>
+    <h1 class="frase" id="frase">Calculando…</h1>
+    <p class="lugar" id="lugar">para vernos en Oliva</p>
+  </main>
+
+  <div style="display:grid;gap:10px">
+    <div class="ajustes" id="ajustes">
+      <label>Fecha y hora <input type="datetime-local" id="fecha"></label>
+      <label>Sitio <input type="text" id="sitio" size="10" maxlength="24"></label>
+      <button id="aplicar">Aplicar</button>
+    </div>
+    <div class="barra">
+      <label>Usar mi foto<input type="file" id="subir" accept="image/*"></label>
+      <button id="quitar" hidden>Quitar foto</button>
+      <button id="compartir">Compartir</button>
+      <button id="verAjustes">Cambiar fecha</button>
+    </div>
+    <p class="pie">La fecha viaja en el enlace · si pones tu foto, se queda solo en este dispositivo</p>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+/* ================= EVENTO ================= */
+/* Por defecto: lunes 24 de agosto de 2026 a las 12:00, hora de Oliva.
+   Se puede cambiar con el hash del enlace:  oliva.html#2026-12-24T20:30|Nochebuena  */
+const POR_DEFECTO = { fecha:"2026-08-24T12:00", sitio:"Oliva" };
+const ZONA = "Europe/Madrid";
+
+/* Reloj de pared de Madrid -> instante UTC, respetando el cambio de hora */
+function desfaseMadrid(ms){
+  const f = new Intl.DateTimeFormat("en-GB", { timeZone:ZONA, hour12:false,
+    year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit" });
+  const p = {};
+  for(const t of f.formatToParts(new Date(ms))) if(t.type !== "literal") p[t.type] = +t.value;
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute, p.second) - ms;
+}
+function instanteEn(textoLocal){
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(textoLocal);
+  if(!m) return null;
+  const [, a, me, d, h, mi] = m.map(Number);
+  const bruto = Date.UTC(a, me - 1, d, h, mi);
+  let t = bruto - desfaseMadrid(bruto);
+  const corregido = bruto - desfaseMadrid(t);
+  if(corregido !== t) t = corregido;
+  return t;
+}
+
+function leerHash(){
+  const crudo = decodeURIComponent(location.hash.replace(/^#/, "")).trim();
+  if(!crudo) return { ...POR_DEFECTO };
+  const [fecha, sitio] = crudo.split("|");
+  return {
+    fecha: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(fecha) ? fecha : POR_DEFECTO.fecha,
+    sitio: (sitio || POR_DEFECTO.sitio).slice(0, 24)
+  };
+}
+let evento = leerHash();
+let objetivo = instanteEn(evento.fecha) ?? instanteEn(POR_DEFECTO.fecha);
+
+/* ================= CUENTA ATRÁS ================= */
+const elCuando = document.getElementById("cuando");
+const elFrase  = document.getElementById("frase");
+const elLugar  = document.getElementById("lugar");
+
+const DIAS = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+
+function cabecera(){
+  const f = new Intl.DateTimeFormat("en-GB", { timeZone:ZONA, hour12:false, weekday:"short",
+    year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit" });
+  const p = {};
+  for(const t of f.formatToParts(new Date(objetivo))) if(t.type !== "literal") p[t.type] = t.value;
+  const d = new Date(objetivo);
+  const diaSemana = DIAS[new Date(Date.UTC(+p.year, +p.month - 1, +p.day)).getUTCDay()];
+  elCuando.textContent = `${diaSemana} ${+p.day} de ${MESES[+p.month - 1]} · ${p.hour}:${p.minute}`;
+  elLugar.textContent = "para vernos en " + evento.sitio;
+  document.title = "Cuenta atrás para " + evento.sitio;
+  void d;
+}
+
+const trozo = (n, sing, plur) => `<span class="n">${n}</span> <span class="u">${n === 1 ? sing : plur}</span>`;
+
+let yaCelebrado = false;
+function pintar(){
+  const falta = objetivo - Date.now();
+
+  if(falta <= 0){
+    const pasado = -falta;
+    elFrase.className = "frase fin";
+    elFrase.innerHTML = pasado < 6*3600e3
+      ? "¡Ya es la hora!"
+      : "¡Ya nos vimos!";
+    elLugar.textContent = pasado < 6*3600e3 ? "nos vemos en " + evento.sitio : "en " + evento.sitio;
+    if(!yaCelebrado && pasado < 60*60e3){ yaCelebrado = true; lanzarFiesta(); }
+    return;
+  }
+
+  const seg = Math.floor(falta/1000);
+  const d = Math.floor(seg/86400), h = Math.floor(seg%86400/3600),
+        m = Math.floor(seg%3600/60), s = seg%60;
+
+  const partes = [];
+  if(d) partes.push(trozo(d, "día", "días"));
+  if(d || h) partes.push(trozo(h, "hora", "horas"));
+  if(d || h || m) partes.push(trozo(m, "minuto", "minutos"));
+  partes.push(trozo(s, "segundo", "segundos"));
+
+  const verbo = (seg === 1) ? "Queda" : "Quedan";
+  const ultimo = partes.pop();
+  const texto = partes.length ? partes.join(", ") + " y " + ultimo : ultimo;
+  elFrase.className = "frase";
+  elFrase.innerHTML = verbo + " " + texto;
+}
+
+/* ================= ESCENA (atardecer dibujado) ================= */
+const cv = document.getElementById("escena"), g = cv.getContext("2d");
+
+function azar(semilla){                    // ruido determinista: la escena no cambia al recargar
+  let x = semilla;
+  return () => { x = (x*1103515245 + 12345) & 0x7fffffff; return x/0x7fffffff; };
+}
+
+function tronco(g, x, base, alto, inclina, ancho){
+  const cimaX = x + inclina, cimaY = base - alto;
+  const cx = x + inclina*0.18, cy = base - alto*0.58;
+  const izq = [], der = [];
+  for(let i = 0; i <= 16; i++){
+    const t = i/16, u = 1 - t;
+    const px = u*u*x + 2*u*t*cx + t*t*cimaX;
+    const py = u*u*base + 2*u*t*cy + t*t*cimaY;
+    const dx = 2*u*(cx - x) + 2*t*(cimaX - cx);
+    const dy = 2*u*(cy - base) + 2*t*(cimaY - cy);
+    const L = Math.hypot(dx, dy) || 1;
+    const w = ancho*(1 - t*0.55)/2;
+    izq.push([px - dy/L*w, py + dx/L*w]);
+    der.push([px + dy/L*w, py - dx/L*w]);
+  }
+  g.beginPath();
+  izq.forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py));
+  for(let i = der.length - 1; i >= 0; i--) g.lineTo(der[i][0], der[i][1]);
+  g.closePath(); g.fill();
+  return { x:cimaX, y:cimaY };
+}
+
+/* Una hoja de palmera: nervio curvo que cae, con el borde finamente aserrado
+   para que la silueta parezca plumosa en vez de una cuchilla. */
+function fronda(g, x, y, largo, ang, caida, ancho, rnd){
+  const N = 54;
+  const fase = rnd()*6.3;
+  const punto = t => {
+    const a = ang + caida*t*t;
+    return [x + Math.cos(a)*largo*t, y + Math.sin(a)*largo*t];
+  };
+  const perfil = t => Math.pow(Math.sin(Math.PI*Math.min(1, t*1.06)), 0.75)*(1 - t*0.45);
+  const dientes = t => 0.72 + 0.28*Math.abs(Math.sin(t*72 + fase));
+  const borde = (t, lado) => {
+    const [px, py] = punto(t);
+    const a = ang + caida*t*t + lado*Math.PI/2;
+    const w = ancho*perfil(t)*dientes(t);
+    return [px + Math.cos(a)*w, py + Math.sin(a)*w];
+  };
+  g.beginPath();
+  g.moveTo(x, y);
+  for(let i = 1; i <= N; i++){ const [px, py] = borde(i/N, 1); g.lineTo(px, py); }
+  for(let i = N; i >= 1; i--){ const [px, py] = borde(i/N, -1); g.lineTo(px, py); }
+  g.closePath(); g.fill();
+}
+
+function palmera(g, x, base, alto, inclina, rnd){
+  const ancho = Math.max(3, alto*0.032);
+  const cima = tronco(g, x, base, alto, inclina, ancho);
+  const n = 13 + Math.floor(rnd()*4);
+  const largo = alto*0.40;
+  for(let i = 0; i < n; i++){
+    const t = i/(n - 1);
+    // abanico de 200° a 340°: las de los lados salen casi horizontales y se vencen
+    const ang = Math.PI*(1.11 + 0.78*t) + (rnd() - 0.5)*0.1;
+    const lado = Math.abs(t - 0.5)*2;                     // 0 en el centro, 1 en los extremos
+    const caida = Math.sign(t - 0.5 || 1)*(0.35 + lado*0.95 + rnd()*0.3);
+    fronda(g, cima.x, cima.y + ancho*0.4,
+           largo*(0.72 + lado*0.34 + rnd()*0.18), ang, caida, largo*0.075, rnd);
+  }
+  g.beginPath(); g.arc(cima.x, cima.y, ancho*0.9, 0, Math.PI*2); g.fill();
+}
+
+function mata(g, x, y, w, h){
+  g.beginPath();
+  for(let i = 0; i < 7; i++){
+    const t = i/6;
+    g.ellipse(x + (t - 0.5)*w, y - Math.sin(Math.PI*t)*h*0.5, w*0.24, h*(0.4 + 0.3*Math.sin(Math.PI*t)), 0, 0, Math.PI*2);
+  }
+  g.fill();
+}
+
+function dibujarEscena(){
+  const W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const rnd = azar(20260824);
+  const mar = H*0.70, playa = H*0.795;
+
+  // cielo
+  const cielo = g.createLinearGradient(0, 0, 0, mar);
+  cielo.addColorStop(0,    "#6E92BE");
+  cielo.addColorStop(0.34, "#9DB4CB");
+  cielo.addColorStop(0.62, "#D8C0AE");
+  cielo.addColorStop(0.84, "#F0B472");
+  cielo.addColorStop(1,    "#FBD98F");
+  g.fillStyle = cielo; g.fillRect(0, 0, W, mar);
+
+  // nubes
+  for(let i = 0; i < 26; i++){
+    const y = H*0.03 + rnd()*H*0.42;
+    const x = rnd()*W, w = W*(0.08 + rnd()*0.26), h = H*(0.006 + rnd()*0.022);
+    const alto = 1 - y/(H*0.5);
+    g.fillStyle = `rgba(${240 - alto*40},${205 - alto*30},${208 - alto*20},${0.16 + rnd()*0.26})`;
+    g.beginPath(); g.ellipse(x, y, w, h, 0, 0, Math.PI*2); g.fill();
+  }
+
+  // sol y su halo
+  const solX = W*0.49, solY = mar - H*0.012, solR = Math.max(9, H*0.017);
+  const halo = g.createRadialGradient(solX, solY, solR*0.4, solX, solY, solR*16);
+  halo.addColorStop(0, "rgba(255,231,160,.95)");
+  halo.addColorStop(0.18, "rgba(255,196,110,.42)");
+  halo.addColorStop(1, "rgba(255,180,90,0)");
+  g.fillStyle = halo; g.beginPath(); g.arc(solX, solY, solR*16, 0, Math.PI*2); g.fill();
+  g.fillStyle = "#FFF6D6"; g.beginPath(); g.arc(solX, solY, solR, 0, Math.PI*2); g.fill();
+
+  // mar
+  const agua = g.createLinearGradient(0, mar, 0, playa);
+  agua.addColorStop(0, "#C6D2D8");
+  agua.addColorStop(0.5, "#BCC9D2");
+  agua.addColorStop(1, "#A9B9C4");
+  g.fillStyle = agua; g.fillRect(0, mar, W, playa - mar);
+  for(let i = 0; i < 60; i++){                       // reflejo del sol
+    const y = mar + rnd()*(playa - mar);
+    const ancho = (1 - (y - mar)/(playa - mar))*W*0.10 + W*0.012;
+    g.fillStyle = `rgba(255,226,168,${0.05 + rnd()*0.22})`;
+    g.fillRect(solX - ancho/2 + (rnd() - 0.5)*W*0.05, y, ancho*(0.3 + rnd()*0.9), Math.max(1, H*0.002));
+  }
+
+  // costa lejana
+  g.fillStyle = "rgba(120,140,158,.55)";
+  g.beginPath(); g.moveTo(0, mar);
+  g.lineTo(W*0.06, mar - H*0.012); g.lineTo(W*0.13, mar - H*0.004); g.lineTo(W*0.2, mar);
+  g.closePath(); g.fill();
+
+  // tierra: del final del agua hasta abajo, sin dejar lienzo al aire
+  const tierra = g.createLinearGradient(0, playa, 0, H);
+  tierra.addColorStop(0, "#9FA8A6");
+  tierra.addColorStop(0.25, "#6E7570");
+  tierra.addColorStop(1, "#101A26");
+  g.fillStyle = tierra; g.fillRect(0, playa - 1, W, H - playa + 1);
+
+  // edificios blancos
+  const edificios = [
+    [0.30, 0.16, 0.075], [0.46, 0.10, 0.055], [0.55, 0.135, 0.045],
+    [0.63, 0.075, 0.038], [0.70, 0.115, 0.052]
+  ];
+  for(const [ex, ew, eh] of edificios){
+    const x = W*ex, w = W*ew, h = H*eh, y = playa - h + H*0.012;
+    g.fillStyle = "#E9E1D2"; g.fillRect(x, y, w, h);
+    g.fillStyle = "rgba(120,110,98,.28)"; g.fillRect(x + w*0.72, y, w*0.28, h);
+    g.fillStyle = "rgba(255,255,255,.75)"; g.fillRect(x, y, w, Math.max(2, H*0.004));
+    g.strokeStyle = "rgba(40,50,62,.55)"; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x + w*0.2, y); g.lineTo(x + w*0.2, y - H*0.035); g.stroke();
+  }
+
+  // palmeras: enmarcan por los lados y dejan libre el cielo del centro
+  g.fillStyle = "rgba(34,46,60,.72)";                       // las de fondo, más claras
+  palmera(g, W*0.09,  H*0.97, H*0.17,  W*0.006, rnd);
+  palmera(g, W*0.155, H*0.98, H*0.13, -W*0.005, rnd);
+  palmera(g, W*0.30,  H*0.96, H*0.20,  W*0.008, rnd);
+
+  g.fillStyle = "rgba(18,27,38,.94)";
+  palmera(g, W*0.22,  H*1.00, H*0.30,  W*0.010, rnd);
+  palmera(g, W*0.935, H*1.06, H*0.60, -W*0.016, rnd);
+  palmera(g, W*1.01,  H*1.08, H*0.48,  W*0.012, rnd);
+
+  // franja de vegetación baja
+  const suelo = g.createLinearGradient(0, H*0.86, 0, H);
+  suelo.addColorStop(0, "rgba(14,22,32,0)");
+  suelo.addColorStop(0.55, "rgba(14,22,32,.72)");
+  suelo.addColorStop(1, "rgba(10,17,26,.96)");
+  g.fillStyle = suelo; g.fillRect(0, H*0.86, W, H*0.14);
+  g.fillStyle = "rgba(12,20,30,.95)";
+  for(let x = -W*0.06; x < W*1.06; x += W*0.155) mata(g, x + rnd()*W*0.03, H*1.02, W*0.24, H*0.13);
+}
+
+/* ================= FIESTA (al llegar a cero) ================= */
+const cvF = document.getElementById("fiesta"), gf = cvF.getContext("2d");
+let trozos = [], animando = false;
+function lanzarFiesta(){
+  const W = cvF.clientWidth, H = cvF.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  cvF.width = Math.round(W*dpr); cvF.height = Math.round(H*dpr);
+  gf.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const colores = ["#FFD27A","#FF8FB1","#8FD3FF","#B6F0A8","#FFF3C0"];
+  trozos = Array.from({ length:140 }, () => ({
+    x: Math.random()*W, y: -Math.random()*H*0.5,
+    vx: (Math.random() - 0.5)*60, vy: 90 + Math.random()*170,
+    r: 3 + Math.random()*5, gir: Math.random()*Math.PI, vg: (Math.random() - 0.5)*6,
+    col: colores[(Math.random()*colores.length) | 0]
+  }));
+  if(!animando){ animando = true; requestAnimationFrame(animarFiesta); }
+}
+let ultimo = performance.now();
+function animarFiesta(ahora){
+  const dt = Math.min(0.05, (ahora - ultimo)/1000); ultimo = ahora;
+  const W = cvF.clientWidth, H = cvF.clientHeight;
+  gf.clearRect(0, 0, W, H);
+  for(const t of trozos){
+    t.x += t.vx*dt; t.y += t.vy*dt; t.gir += t.vg*dt;
+    if(t.y > H + 20){ t.y = -20; t.x = Math.random()*W; }
+    gf.save(); gf.translate(t.x, t.y); gf.rotate(t.gir);
+    gf.fillStyle = t.col; gf.fillRect(-t.r, -t.r*0.5, t.r*2, t.r);
+    gf.restore();
+  }
+  requestAnimationFrame(animarFiesta);
+}
+
+/* ================= FOTO DE FONDO =================
+   Prioridad: 1) la foto que suba el usuario en este dispositivo,
+              2) la foto del repositorio (la misma para todo el que abra el enlace),
+              3) el atardecer dibujado.
+   Para que la foto real salga a todo el mundo basta con subirla al repo con uno
+   de estos nombres; no hay que tocar el código.                                   */
+const CLAVE_FOTO = "oliva.foto.v1";
+const FOTOS_REPO = ["fotos/oliva.jpg", "fotos/oliva.jpeg", "fotos/oliva.png", "fotos/oliva.webp"];
+const imgFoto = document.getElementById("foto"), btnQuitar = document.getElementById("quitar");
+let fotoRepo = null;
+
+function aplicarFoto(src, propia){
+  if(src){
+    imgFoto.src = src; imgFoto.hidden = false; cv.style.display = "none";
+  }else{
+    imgFoto.removeAttribute("src"); imgFoto.hidden = true; cv.style.display = "";
+  }
+  btnQuitar.hidden = !propia;
+}
+/* Se busca con HEAD y no cargando <img>: así los nombres que no existen no
+   ensucian la consola con errores de recurso. */
+async function buscarFotoRepo(){
+  if(!/^https?:$/.test(location.protocol)) return null;   // abierto como file://
+  for(const ruta of FOTOS_REPO){
+    try{ if((await fetch(ruta, { method:"HEAD" })).ok) return ruta; }
+    catch(e){ /* sin red: nos quedamos con el dibujo */ }
+  }
+  return null;
+}
+
+let fotoPropia = null;
+try{ fotoPropia = localStorage.getItem(CLAVE_FOTO); }catch(e){}
+if(fotoPropia) aplicarFoto(fotoPropia, true);
+buscarFotoRepo().then(src => {
+  fotoRepo = src;
+  if(src && !fotoPropia) aplicarFoto(src, false);
+});
+
+document.getElementById("subir").addEventListener("change", e => {
+  const f = e.target.files && e.target.files[0];
+  if(!f) return;
+  const lector = new FileReader();
+  lector.onload = () => {
+    const im = new Image();
+    im.onload = () => {
+      const max = 1600, k = Math.min(1, max/Math.max(im.width, im.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(im.width*k); c.height = Math.round(im.height*k);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      const dato = c.toDataURL("image/jpeg", 0.82);
+      try{ localStorage.setItem(CLAVE_FOTO, dato); }
+      catch(err){ alert("La foto es demasiado grande para guardarla en este navegador."); return; }
+      fotoPropia = dato;
+      aplicarFoto(dato, true);
+    };
+    im.src = lector.result;
+  };
+  lector.readAsDataURL(f);
+  e.target.value = "";
+});
+btnQuitar.addEventListener("click", () => {
+  try{ localStorage.removeItem(CLAVE_FOTO); }catch(e){}
+  fotoPropia = null;
+  aplicarFoto(fotoRepo, false);          // si el repo tiene foto, se vuelve a ella
+});
+
+/* ================= COMPARTIR Y AJUSTES ================= */
+const btnCompartir = document.getElementById("compartir");
+const enlace = () => location.origin + location.pathname + "#" + encodeURIComponent(evento.fecha + "|" + evento.sitio);
+
+btnCompartir.addEventListener("click", async () => {
+  const url = enlace();
+  const titulo = "Cuenta atrás para " + evento.sitio;
+  if(typeof navigator.share === "function"){
+    try{ await navigator.share({ title:titulo, text:elFrase.textContent, url }); return; }
+    catch(err){ if(err && err.name === "AbortError") return; }
+  }
+  try{
+    if(navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(url);
+    else throw new Error("sin portapapeles");
+    btnCompartir.textContent = "¡Copiado!"; btnCompartir.classList.add("ok");
+    setTimeout(() => { btnCompartir.textContent = "Compartir"; btnCompartir.classList.remove("ok"); }, 1800);
+  }catch(e){ prompt("Copia el enlace:", url); }
+});
+
+const panel = document.getElementById("ajustes");
+const inFecha = document.getElementById("fecha"), inSitio = document.getElementById("sitio");
+document.getElementById("verAjustes").addEventListener("click", () => {
+  inFecha.value = evento.fecha; inSitio.value = evento.sitio;
+  panel.classList.toggle("on");
+});
+document.getElementById("aplicar").addEventListener("click", () => {
+  const f = inFecha.value.slice(0, 16);
+  if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(f)) return;
+  evento = { fecha:f, sitio:(inSitio.value.trim() || "Oliva").slice(0, 24) };
+  objetivo = instanteEn(evento.fecha);
+  location.hash = encodeURIComponent(evento.fecha + "|" + evento.sitio);
+  yaCelebrado = false;
+  cabecera(); pintar(); panel.classList.remove("on");
+});
+addEventListener("hashchange", () => {
+  evento = leerHash(); objetivo = instanteEn(evento.fecha); yaCelebrado = false; cabecera(); pintar();
+});
+
+/* ================= ARRANQUE ================= */
+let anchoPrevio = 0, altoPrevio = 0;
+function ajustar(){
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if(w === anchoPrevio && h === altoPrevio) return;   // el móvil dispara resize al ocultar la barra
+  anchoPrevio = w; altoPrevio = h;
+  dibujarEscena();
+}
+addEventListener("resize", ajustar);
+addEventListener("orientationchange", () => setTimeout(ajustar, 250));
+
+cabecera();
+ajustar();
+pintar();
+setInterval(pintar, 250);
+
+})();
+</script>
+</body>
+</html>

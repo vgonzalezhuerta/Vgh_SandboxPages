@@ -128,7 +128,7 @@
 
   <p class="note">
     Teclado: <code>↑ ↓ ← →</code> o <code>WASD</code>, <code>P</code> pausa, <code>Espacio</code> empezar. En móvil se puede deslizar el dedo sobre el tablero.
-    Las caras están dibujadas a mano; con el botón <b>Caras</b> puedes subir las fotos reales y recortar cada cara (se guarda solo en este navegador).
+    Los fantasmas llevan las caras de la foto. Con el botón <b>Caras</b> puedes cambiar cualquiera por otra foto y recortarla a tu gusto (ese recorte se guarda solo en este navegador).
   </p>
 </div>
 
@@ -235,12 +235,20 @@ const DAD = { key:"papa", name:"Papá", body:"#1F3A63", dark:"#122340", skin:"#E
               hairStyle:"short", eyes:"open", mouth:"flat", stubble:true };
 
 const PHOTO_KEY = "comecocos.caras.v1";
-let photos = {};          // key -> dataURL
-const photoImg = {};      // key -> HTMLImageElement listo
+let photos = {};          // key -> dataURL recortado por el usuario en este navegador
+const photoImg = {};      // key -> imagen lista para dibujar
+const CARAS_REPO = "fotos/caras/";   // caras reales del repositorio, iguales para todo el mundo
 
 function loadPhotos(){
   try{ photos = JSON.parse(localStorage.getItem(PHOTO_KEY) || "{}"); }catch(e){ photos = {}; }
   for(const k in photos) prepImg(k);
+  for(const f of FACES.concat([DAD])) if(!photos[f.key]) cargarCaraRepo(f.key);
+}
+function cargarCaraRepo(k){                     // solo si no hay recorte propio para esa cara
+  const im = new Image();
+  im.onload = () => { if(!photos[k]) photoImg[k] = im; };
+  im.onerror = () => { if(!photos[k]) delete photoImg[k]; };
+  im.src = CARAS_REPO + k + ".png";
 }
 function prepImg(k){
   const im = new Image();
@@ -917,7 +925,11 @@ function buildSlots(){
     d.appendChild(c); d.appendChild(nm); d.appendChild(lab);
     if(photos[f.key]){
       const rm = document.createElement("button"); rm.className = "rm ghosted"; rm.textContent = "quitar foto";
-      rm.addEventListener("click", () => { delete photos[f.key]; delete photoImg[f.key]; savePhotos(); buildSlots(); });
+      rm.addEventListener("click", () => {
+        delete photos[f.key]; delete photoImg[f.key]; savePhotos();
+        cargarCaraRepo(f.key);                  // se vuelve a la cara del repositorio
+        setTimeout(buildSlots, 120);
+      });
       d.appendChild(rm);
     }
     inp.addEventListener("change", e => {
