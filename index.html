@@ -53,15 +53,26 @@
   h2.sec::after{content:"";flex:1;height:1px;background:var(--rule)}
 
   ul.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  li.item{position:relative}
   a.card{
-    display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;
+    display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center;
     text-decoration:none;color:inherit;background:var(--panel);
     border:1px solid var(--ink);box-shadow:3px 3px 0 var(--ink);
-    padding:12px 13px;transition:transform .06s linear,box-shadow .06s linear;
+    padding:12px 96px 12px 13px;transition:transform .06s linear,box-shadow .06s linear;
   }
   a.card:hover{background:#fff}
+  a.card:hover .name{text-decoration:underline}
   a.card:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
   a.card.soon{border-style:dashed;border-color:var(--rule);box-shadow:none;background:transparent;cursor:default;opacity:.72}
+
+  button.share{
+    position:absolute;right:14px;top:50%;transform:translateY(-50%);
+    font-family:var(--cond);font-weight:600;font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+    background:var(--panel);color:var(--ink-2);border:1px solid var(--rule);
+    padding:6px 8px;cursor:pointer;line-height:1.1;min-width:72px;text-align:center;
+  }
+  button.share:hover{color:var(--ink);border-color:var(--ink);background:#fff}
+  button.share.ok{color:var(--pen-g);border-color:var(--pen-g)}
 
   .ico{width:44px;height:44px;display:block}
   .name{font-family:var(--cond);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:17px;line-height:1.05}
@@ -170,6 +181,51 @@ const ICONS = {
 const GRUPOS = [ ["activas", "En marcha"], ["archivo", "Archivo"] ];
 const cont = document.getElementById("listas");
 
+/* ---- enlace directo de cada prueba: compartir o copiar al portapapeles ---- */
+const urlDe = app => new URL(app.href, location.href).href;
+const puedeCompartir = typeof navigator.share === "function";
+
+function copiar(texto){
+  if(navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(texto);
+  return new Promise((ok, fallo) => {                 // respaldo para file:// y navegadores viejos
+    const ta = document.createElement("textarea");
+    ta.value = texto; ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;top:-1000px;opacity:0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy") ? ok() : fallo(); }catch(e){ fallo(e); }
+    finally{ document.body.removeChild(ta); }
+  });
+}
+
+function botonCompartir(app){
+  const b = document.createElement("button");
+  b.className = "share";
+  b.type = "button";
+  const base = puedeCompartir ? "Compartir" : "Copiar enlace";
+  b.textContent = base;
+  b.title = urlDe(app);
+  b.setAttribute("aria-label", base + ": " + app.name);
+
+  const avisar = (txt, ok) => {
+    b.textContent = txt;
+    b.classList.toggle("ok", !!ok);
+    clearTimeout(b._t);
+    b._t = setTimeout(() => { b.textContent = base; b.classList.remove("ok"); }, 1800);
+  };
+
+  b.addEventListener("click", async e => {
+    e.preventDefault(); e.stopPropagation();
+    const url = urlDe(app);
+    if(puedeCompartir){
+      try{ await navigator.share({ title: app.name, text: app.desc, url }); return; }
+      catch(err){ if(err && err.name === "AbortError") return; }   // el usuario canceló
+    }
+    try{ await copiar(url); avisar("¡Copiado!", true); }
+    catch(err){ avisar("Copia a mano"); prompt("Enlace de " + app.name + ":", url); }
+  });
+  return b;
+}
+
 for(const [clave, titulo] of GRUPOS){
   const items = APPS.filter(a => a.grupo === clave);
   if(!items.length) continue;
@@ -182,6 +238,7 @@ for(const [clave, titulo] of GRUPOS){
   ul.className = "list";
   for(const app of items){
     const li = document.createElement("li");
+    li.className = "item";
     const a = document.createElement("a");
     a.className = "card"; a.href = app.href;
 
@@ -204,10 +261,10 @@ for(const [clave, titulo] of GRUPOS){
 
     mid.appendChild(nm); mid.appendChild(ds); mid.appendChild(tg);
 
-    const go = document.createElement("div"); go.className = "go"; go.textContent = "→";
-
-    a.appendChild(cv); a.appendChild(mid); a.appendChild(go);
-    li.appendChild(a); ul.appendChild(li);
+    a.appendChild(cv); a.appendChild(mid);
+    li.appendChild(a);
+    li.appendChild(botonCompartir(app));
+    ul.appendChild(li);
   }
   cont.appendChild(ul);
 }
