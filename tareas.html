@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Tareas y recordatorios</title>
+<meta name="description" content="Lista de tareas sincronizada con Google Calendar: la semana que viene de un vistazo y un cajón para lo que aún no tiene fecha.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#D9E5EA;
+    --panel:#F3F8F9;
+    --grid:#BCD0D8;
+    --ink:#0C2430;
+    --ink-2:#4A717F;
+    --rule:rgba(12,36,48,.22);
+    --pen-r:#C42F26;
+    --pen-b:#17548C;
+    --pen-g:#1B7A57;
+    --amber:#9E6210;
+    --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+    --cond:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px,transparent 1px),
+      linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+    background-size:24px 24px,24px 24px;
+    color:var(--ink);
+    font-family:var(--mono);
+    font-size:14px;line-height:1.45;
+    padding:16px 14px calc(40px + env(safe-area-inset-bottom));
+    -webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;
+  }
+  .wrap{max-width:760px;margin:0 auto}
+
+  header.masthead{border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:6px}
+  .eyebrow{font-family:var(--cond);font-weight:600;letter-spacing:.22em;text-transform:uppercase;font-size:11px;color:var(--ink-2);margin:0}
+  .eyebrow a{color:inherit;text-decoration:none;border-bottom:1px solid var(--rule)}
+  h1{font-family:var(--cond);font-weight:700;font-size:clamp(30px,10vw,46px);line-height:.95;letter-spacing:-.01em;text-transform:uppercase;margin:4px 0 6px}
+  .sub{margin:0;font-size:12.5px;color:var(--ink-2);max-width:60ch}
+
+  .meta{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-family:var(--cond);text-transform:uppercase;
+        letter-spacing:.14em;font-size:10.5px;color:var(--ink-2);padding:8px 0;border-bottom:1px solid var(--rule);margin-bottom:14px}
+  .meta b{font-family:var(--mono);letter-spacing:0;color:var(--ink);font-weight:600}
+  .punto{display:inline-block;width:8px;height:8px;border:1px solid var(--ink-2);margin-right:5px;vertical-align:-1px}
+  .punto.on{background:var(--pen-g);border-color:var(--pen-g)}
+  .punto.off{background:transparent}
+  .punto.err{background:var(--pen-r);border-color:var(--pen-r)}
+  .punto.wip{background:var(--amber);border-color:var(--amber);animation:late 1s steps(2) infinite}
+  @keyframes late{50%{opacity:.25}}
+
+  /* ---------- controles genéricos ---------- */
+  button,input,select,textarea{font:inherit;color:inherit}
+  .btn{
+    font-family:var(--cond);font-weight:600;font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+    background:var(--panel);color:var(--ink);border:1px solid var(--ink);box-shadow:2px 2px 0 var(--ink);
+    padding:7px 10px;cursor:pointer;line-height:1.1;
+  }
+  .btn:hover{background:#fff}
+  .btn:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
+  .btn[disabled]{opacity:.45;cursor:default;box-shadow:none;transform:none}
+  .btn.suave{border-color:var(--rule);box-shadow:none;color:var(--ink-2);background:transparent}
+  .btn.suave:hover{color:var(--ink);border-color:var(--ink);background:var(--panel)}
+  .btn.peligro{color:var(--pen-r);border-color:var(--pen-r);box-shadow:2px 2px 0 var(--pen-r)}
+  .btn.peligro:active{box-shadow:0 0 0 var(--pen-r)}
+
+  input[type=text],input[type=date],input[type=time],input[type=number],select,textarea{
+    background:var(--panel);border:1px solid var(--rule);padding:8px 9px;font-size:13.5px;
+    width:100%;border-radius:0;
+  }
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--pen-b);outline-offset:-2px;background:#fff}
+  label.campo{display:block;margin-top:9px}
+  label.campo > span{display:block;font-family:var(--cond);font-size:10px;letter-spacing:.16em;
+                     text-transform:uppercase;color:var(--ink-2);margin-bottom:3px}
+
+  /* ---------- alta rápida ---------- */
+  form.alta{background:var(--panel);border:1px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:12px;margin-bottom:14px}
+  form.alta .fila1{display:flex;gap:8px}
+  form.alta .fila1 input{flex:1}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px;align-items:center}
+  .chip{
+    font-family:var(--cond);font-weight:600;font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+    border:1px solid var(--rule);background:transparent;color:var(--ink-2);padding:4px 7px;cursor:pointer;
+  }
+  .chip:hover{border-color:var(--ink);color:var(--ink)}
+  .chip.on{border-color:var(--pen-b);color:var(--pen-b);background:#fff}
+  .chips .sep{flex:1}
+  .avanzado{display:none;border-top:1px dashed var(--rule);margin-top:10px;padding-top:6px}
+  .avanzado.abierto{display:block}
+  .rejilla{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+
+  /* ---------- pestañas ---------- */
+  nav.tabs{display:flex;gap:0;border-bottom:1px solid var(--rule);margin-bottom:12px;overflow-x:auto}
+  nav.tabs button{
+    font-family:var(--cond);font-weight:700;font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;
+    background:transparent;border:0;border-bottom:2px solid transparent;color:var(--ink-2);
+    padding:9px 11px;cursor:pointer;white-space:nowrap;
+  }
+  nav.tabs button.on{color:var(--ink);border-bottom-color:var(--ink)}
+  nav.tabs button .n{font-family:var(--mono);font-size:10.5px;letter-spacing:0;opacity:.75}
+
+  h2.sec{font-family:var(--cond);font-weight:700;text-transform:uppercase;letter-spacing:.18em;font-size:11px;
+         color:var(--ink-2);margin:16px 0 7px;display:flex;align-items:center;gap:10px}
+  h2.sec::after{content:"";flex:1;height:1px;background:var(--rule)}
+  h2.sec.hoy{color:var(--pen-b)}
+  h2.sec.hoy::after{background:var(--pen-b);opacity:.4}
+  h2.sec.tarde{color:var(--pen-r)}
+  h2.sec.tarde::after{background:var(--pen-r);opacity:.4}
+  h2.sec .fecha{font-family:var(--mono);letter-spacing:0;font-size:10.5px;opacity:.8;text-transform:none}
+
+  /* ---------- navegación de semana ---------- */
+  .semnav{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+  .semnav .titulo{flex:1;font-family:var(--cond);font-weight:700;text-transform:uppercase;letter-spacing:.1em;font-size:15px}
+  .semnav .titulo small{display:block;font-family:var(--mono);font-weight:400;font-size:10.5px;
+                        letter-spacing:0;text-transform:none;color:var(--ink-2)}
+
+  /* ---------- listas de tareas ---------- */
+  ul.lista{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+  li.tarea{background:var(--panel);border:1px solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
+  li.tarea.evento{border-style:dashed;border-color:var(--ink-2);box-shadow:none;background:transparent}
+  li.tarea.hecha{box-shadow:none;border-color:var(--rule);background:transparent;opacity:.7}
+  .cab{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;padding:9px 10px}
+  .chk{
+    width:19px;height:19px;flex:none;margin-top:1px;padding:0;cursor:pointer;
+    border:1.5px solid var(--ink);background:#fff;position:relative;
+  }
+  .chk[aria-pressed=true]::after{
+    content:"";position:absolute;left:4px;top:0px;width:7px;height:12px;
+    border:solid var(--pen-g);border-width:0 2.5px 2.5px 0;transform:rotate(42deg);
+  }
+  .chk.ev{border-style:dashed;border-color:var(--ink-2);cursor:default;background:transparent}
+  .cuerpo{min-width:0;cursor:pointer}
+  .tit{font-size:14px;line-height:1.3;word-break:break-word}
+  li.tarea.hecha .tit{text-decoration:line-through;color:var(--ink-2)}
+  .linea2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:3px;
+          font-family:var(--cond);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+  .linea2 .hora{font-family:var(--mono);letter-spacing:0;font-weight:600;color:var(--ink)}
+  .linea2 .marca{border:1px solid var(--rule);padding:0 4px}
+  .linea2 .marca.g{border-color:var(--pen-g);color:var(--pen-g)}
+  .linea2 .marca.a{border-color:var(--amber);color:var(--amber)}
+  .linea2 .marca.r{border-color:var(--pen-r);color:var(--pen-r)}
+  .nota{font-size:11.5px;color:var(--ink-2);margin-top:4px;white-space:pre-wrap;word-break:break-word}
+  .acc{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+  .mini{
+    font-family:var(--cond);font-weight:600;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;
+    background:transparent;border:1px solid var(--rule);color:var(--ink-2);padding:3px 5px;cursor:pointer;
+  }
+  .mini:hover{color:var(--ink);border-color:var(--ink);background:#fff}
+
+  .editor{display:none;border-top:1px dashed var(--rule);padding:8px 10px 12px;background:#fff}
+  li.tarea.abierta .editor{display:block}
+  .editor .botones{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+  .editor .botones .sep{flex:1}
+
+  .vacio{border:1px dashed var(--rule);padding:14px;text-align:center;color:var(--ink-2);font-size:12px}
+  .vacio.compacto{padding:2px 8px;text-align:left;font-size:10.5px;letter-spacing:.2em;opacity:.55}
+  .dia{margin-bottom:2px}
+  .dia.finde h2.sec{color:var(--ink-2);opacity:.85}
+
+  /* ---------- ajustes ---------- */
+  .bloque{background:var(--panel);border:1px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:12px;margin-bottom:14px}
+  .bloque h3{font-family:var(--cond);font-weight:700;text-transform:uppercase;letter-spacing:.14em;
+             font-size:12px;margin:0 0 6px}
+  .bloque p{font-size:12px;color:var(--ink-2);margin:0 0 8px}
+  .bloque ol{font-size:12px;color:var(--ink-2);margin:0 0 8px;padding-left:20px}
+  .bloque ol li{margin-bottom:5px}
+  .bloque code{background:#fff;border:1px solid var(--rule);padding:1px 4px;font-size:11.5px;word-break:break-all}
+  .bloque a{color:var(--pen-b)}
+  .filaorigen{display:flex;gap:8px;align-items:center;margin:6px 0 10px}
+  .filaorigen code{flex:1}
+  .aviso{border-left:3px solid var(--amber);background:#fff;padding:8px 10px;font-size:12px;margin:8px 0}
+  .aviso.mal{border-left-color:var(--pen-r)}
+  .aviso.bien{border-left-color:var(--pen-g)}
+  .botonera{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+
+  footer{margin-top:26px;border-top:1px solid var(--rule);padding-top:10px;font-size:11.5px;color:var(--ink-2)}
+  footer code{background:var(--panel);border:1px solid var(--rule);padding:1px 4px}
+  footer a{color:var(--pen-b)}
+
+  #brindis{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);
+           background:var(--ink);color:#fff;font-family:var(--cond);font-size:12px;letter-spacing:.1em;
+           text-transform:uppercase;padding:9px 14px;z-index:9;max-width:92vw;text-align:center;
+           opacity:0;pointer-events:none;transition:opacity .18s linear}
+  #brindis.ver{opacity:1}
+  @media (max-width:520px){
+    .rejilla{grid-template-columns:1fr}
+    .acc{flex-direction:row}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <p class="eyebrow"><a href="index.html">Vgh · Sandbox Pages</a></p>
+    <h1>Tareas y<br>recordatorios</h1>
+    <p class="sub">Lo que viene esta semana y un cajón para lo que todavía no tiene fecha. Todo se guarda en este dispositivo; si conectas tu cuenta, las tareas con fecha viajan a Google Calendar en los dos sentidos.</p>
+  </header>
+
+  <div class="meta">
+    <span id="estado"><span class="punto off"></span>Solo en este dispositivo</span>
+    <span>Pendientes <b id="mPend">0</b></span>
+    <span>Sin fecha <b id="mSin">0</b></span>
+    <span>Hoy <b id="mReloj">--:--</b></span>
+  </div>
+
+  <form class="alta" id="alta" autocomplete="off">
+    <div class="fila1">
+      <input type="text" id="aTitulo" placeholder="¿Qué hay que hacer?" aria-label="Nueva tarea" maxlength="300">
+      <button type="submit" class="btn">Añadir</button>
+    </div>
+    <div class="chips">
+      <button type="button" class="chip" data-cuando="">Sin fecha</button>
+      <button type="button" class="chip" data-cuando="hoy">Hoy</button>
+      <button type="button" class="chip" data-cuando="manana">Mañana</button>
+      <button type="button" class="chip" data-cuando="finde">Sábado</button>
+      <button type="button" class="chip" data-cuando="semana">+7 días</button>
+      <span class="sep"></span>
+      <button type="button" class="chip" id="masOpciones" aria-expanded="false">Hora y aviso ▾</button>
+    </div>
+    <div class="avanzado" id="avanzado">
+      <div class="rejilla">
+        <label class="campo"><span>Fecha</span><input type="date" id="aFecha"></label>
+        <label class="campo"><span>Hora (opcional)</span><input type="time" id="aHora"></label>
+        <label class="campo"><span>Duración (min)</span><input type="number" id="aDur" min="5" max="1440" step="5" value="30"></label>
+        <label class="campo"><span>Avisar antes</span>
+          <select id="aRec">
+            <option value="">Sin aviso</option>
+            <option value="0">A la hora</option>
+            <option value="5">5 minutos</option>
+            <option value="10">10 minutos</option>
+            <option value="30">30 minutos</option>
+            <option value="60">1 hora</option>
+            <option value="120">2 horas</option>
+            <option value="1440">1 día</option>
+          </select>
+        </label>
+      </div>
+      <label class="campo"><span>Nota</span><textarea id="aNota" rows="2" placeholder="Detalles, enlaces, lo que sea"></textarea></label>
+    </div>
+  </form>
+
+  <nav class="tabs" id="tabs">
+    <button type="button" data-tab="semana" class="on">Semana <span class="n" id="tSemana"></span></button>
+    <button type="button" data-tab="sinfecha">Sin fecha <span class="n" id="tSin"></span></button>
+    <button type="button" data-tab="todas">Todas <span class="n" id="tTodas"></span></button>
+    <button type="button" data-tab="hechas">Hechas <span class="n" id="tHechas"></span></button>
+    <button type="button" data-tab="ajustes">Google</button>
+  </nav>
+
+  <section id="vista-semana">
+    <div class="semnav">
+      <button type="button" class="btn suave" id="semAnt" aria-label="Semana anterior">‹</button>
+      <div class="titulo" id="semTitulo">Esta semana<small></small></div>
+      <button type="button" class="btn suave" id="semHoy">Hoy</button>
+      <button type="button" class="btn suave" id="semSig" aria-label="Semana siguiente">›</button>
+    </div>
+    <div id="atrasadas"></div>
+    <div id="dias"></div>
+  </section>
+
+  <section id="vista-sinfecha" hidden>
+    <h2 class="sec">Sin fecha <span class="fecha">el cajón de “algún día”</span></h2>
+    <div id="listaSin"></div>
+    <p class="sub" style="margin-top:10px">Estas tareas viven solo en este dispositivo: Google Calendar no sabe guardar algo sin fecha. En cuanto le pongas día, aparecerá en el calendario.</p>
+  </section>
+
+  <section id="vista-todas" hidden>
+    <h2 class="sec">Todas las pendientes</h2>
+    <div id="listaTodas"></div>
+  </section>
+
+  <section id="vista-hechas" hidden>
+    <h2 class="sec">Hechas <span class="fecha">últimas 100</span></h2>
+    <div id="listaHechas"></div>
+    <div class="botonera"><button type="button" class="btn suave" id="limpiarHechas">Borrar las hechas</button></div>
+  </section>
+
+  <section id="vista-ajustes" hidden>
+    <div class="bloque">
+      <h3>Conexión con Google Calendar</h3>
+      <p id="ajEstado">Sin conectar. La app funciona igual sin Google, pero entonces las tareas no salen de este navegador.</p>
+      <label class="campo"><span>ID de cliente de OAuth</span>
+        <input type="text" id="cClientId" placeholder="1234567890-abc...apps.googleusercontent.com" spellcheck="false"></label>
+      <label class="campo"><span>Calendario donde escribir</span>
+        <select id="cCalendario"><option value="primary">Principal (primary)</option></select></label>
+      <div class="botonera">
+        <button type="button" class="btn" id="bConectar">Conectar con Google</button>
+        <button type="button" class="btn suave" id="bSincronizar">Sincronizar ahora</button>
+        <button type="button" class="btn suave" id="bDesconectar">Desconectar</button>
+      </div>
+      <div id="ajAviso"></div>
+    </div>
+
+    <div class="bloque">
+      <h3>Cómo se consigue el ID de cliente</h3>
+      <p>Google exige que cada app tenga el suyo; se hace una vez y es gratis.</p>
+      <ol>
+        <li>Entra en <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">console.cloud.google.com</a> y crea un proyecto (cualquier nombre).</li>
+        <li>En <b>APIs y servicios → Biblioteca</b>, busca <b>Google Calendar API</b> y pulsa <b>Habilitar</b>.</li>
+        <li>En <b>Pantalla de consentimiento de OAuth</b>, elige tipo <b>Externo</b>, rellena nombre y correo y añádete a ti mismo como <b>usuario de prueba</b>.</li>
+        <li>En <b>Credenciales → Crear credenciales → ID de cliente de OAuth</b>, tipo <b>Aplicación web</b>.</li>
+        <li>En <b>Orígenes autorizados de JavaScript</b> pega exactamente esto:
+          <div class="filaorigen"><code id="origen">—</code><button type="button" class="mini" id="copiarOrigen">Copiar</button></div>
+        </li>
+        <li>Copia el <b>ID de cliente</b> que te da y pégalo aquí arriba.</li>
+      </ol>
+      <p>El permiso que se pide es solo el de eventos de calendario (<code>calendar.events</code>) más la lista de calendarios, para poder elegir en cuál escribir.</p>
+    </div>
+
+    <div class="bloque">
+      <h3>Avisos en este dispositivo</h3>
+      <p>Además del recordatorio de Google Calendar, esta página puede avisarte mientras esté abierta.</p>
+      <div class="botonera">
+        <button type="button" class="btn suave" id="bAvisos">Activar avisos del navegador</button>
+        <span id="estadoAvisos" class="sub"></span>
+      </div>
+    </div>
+
+    <div class="bloque">
+      <h3>Copia de seguridad</h3>
+      <p>Todo se guarda en <code>localStorage</code>. Si vacías los datos del navegador, se va. Aquí tienes la salida y la entrada.</p>
+      <div class="botonera">
+        <button type="button" class="btn suave" id="bExportar">Exportar JSON</button>
+        <button type="button" class="btn suave" id="bImportar">Importar JSON</button>
+        <button type="button" class="btn peligro" id="bBorrarTodo">Borrar todo</button>
+      </div>
+      <input type="file" id="ficheroImport" accept="application/json,.json" hidden>
+    </div>
+  </section>
+
+  <footer>
+    Las tareas viven en este navegador. Al conectar Google se carga el script oficial de
+    <code>accounts.google.com</code> para pedir permiso; a partir de ahí se habla directamente con la API de
+    Calendar desde el propio dispositivo, sin servidor intermedio.
+    <a href="index.html">← Volver al índice</a>
+  </footer>
+</div>
+<div id="brindis" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+"use strict";
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Tareas y recordatorios · una sola página, sin servidor.
+
+   Modelo: una tarea es un objeto plano guardado en localStorage. Si tiene
+   fecha y hay sesión de Google, se refleja como evento del calendario; el
+   evento lleva marcadas dos propiedades privadas (vghApp y vghTareaId) que
+   permiten reconocerlo en la vuelta y no confundirlo con el resto de la
+   agenda. Las tareas sin fecha no tienen equivalente en Calendar y se
+   quedan aquí.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+const K_TAREAS = "vgh.tareas.v1";
+const K_CFG    = "vgh.tareas.cfg.v1";
+const K_TOKEN  = "vgh.tareas.token.v1";
+const K_COLA   = "vgh.tareas.cola.v1";   // borrados pendientes de propagar
+const K_AVISOS = "vgh.tareas.avisados.v1";
+
+const API = "https://www.googleapis.com/calendar/v3";
+const SCOPES = [
+  "https://www.googleapis.com/auth/calendar.events",
+  "https://www.googleapis.com/auth/calendar.calendarlist.readonly"
+].join(" ");
+const TZ = (Intl.DateTimeFormat().resolvedOptions().timeZone) || "Europe/Madrid";
+
+/* ---------- almacén ---------- */
+const leer = (clave, porDefecto) => {
+  try{
+    const s = localStorage.getItem(clave);
+    return s === null ? porDefecto : JSON.parse(s);
+  }catch(e){ return porDefecto; }
+};
+const guardar = (clave, valor) => {
+  try{ localStorage.setItem(clave, JSON.stringify(valor)); }
+  catch(e){ brindis("No se ha podido guardar: almacenamiento lleno o bloqueado"); }
+};
+
+let tareas = leer(K_TAREAS, []);
+let cfg    = Object.assign({ clientId:"", calendarId:"primary", recPorDefecto:"", avisos:false }, leer(K_CFG, {}));
+let token  = leer(K_TOKEN, null);           // {access_token, exp}
+let cola   = leer(K_COLA, []);              // [{gid, cal}]
+let avisados = leer(K_AVISOS, {});
+
+let eventos = [];        // eventos ajenos del calendario, solo para pintar
+let sincronizando = false;
+let ultimoError = "";
+let ultimaSync = null;
+
+const guardarTareas = () => guardar(K_TAREAS, tareas);
+const guardarCfg    = () => guardar(K_CFG, cfg);
+
+/* ---------- utilidades ---------- */
+const $  = s => document.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const ahora = () => new Date().toISOString();
+
+function el(tag, props, hijos){
+  const n = document.createElement(tag);
+  if(props) for(const k in props){
+    if(k === "class") n.className = props[k];
+    else if(k === "text") n.textContent = props[k];
+    else if(k === "html") n.innerHTML = props[k];
+    else if(k.startsWith("on")) n.addEventListener(k.slice(2), props[k]);
+    else if(props[k] === true) n.setAttribute(k, "");
+    else if(props[k] !== false && props[k] != null) n.setAttribute(k, props[k]);
+  }
+  for(const h of [].concat(hijos || [])) if(h) n.appendChild(h);
+  return n;
+}
+
+let brindisT = null;
+function brindis(txt){
+  const b = $("#brindis");
+  b.textContent = txt;
+  b.classList.add("ver");
+  clearTimeout(brindisT);
+  brindisT = setTimeout(() => b.classList.remove("ver"), 3200);
+}
+
+/* ---------- fechas (siempre en hora local, nunca UTC) ---------- */
+const dosD = n => String(n).padStart(2, "0");
+const aISO = d => d.getFullYear() + "-" + dosD(d.getMonth() + 1) + "-" + dosD(d.getDate());
+const deISO = s => { const [a, m, d] = s.split("-").map(Number); return new Date(a, m - 1, d); };
+const hoyISO = () => aISO(new Date());
+const sumarDias = (d, n) => { const x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; };
+const isoMasDias = (iso, n) => aISO(sumarDias(deISO(iso), n));
+
+/* lunes de la semana a la que pertenece d */
+function lunesDe(d){
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const dia = (x.getDay() + 6) % 7;            // 0 = lunes
+  return sumarDias(x, -dia);
+}
+
+const DIAS  = ["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
+const MESES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+
+function nombreDia(iso){
+  const d = deISO(iso), h = hoyISO();
+  if(iso === h) return "Hoy";
+  if(iso === isoMasDias(h, 1)) return "Mañana";
+  if(iso === isoMasDias(h, -1)) return "Ayer";
+  return DIAS[(d.getDay() + 6) % 7];
+}
+const fechaCorta = iso => { const d = deISO(iso); return d.getDate() + " " + MESES[d.getMonth()]; };
+const fechaLarga = iso => { const d = deISO(iso); return d.getDate() + " " + MESES[d.getMonth()] + " " + d.getFullYear(); };
+
+/* momento exacto de una tarea con hora, para ordenar y para los avisos */
+function momento(t){
+  if(!t.fecha) return null;
+  const d = deISO(t.fecha);
+  if(t.hora){ const [h, m] = t.hora.split(":").map(Number); d.setHours(h, m, 0, 0); }
+  return d;
+}
+const minutosTexto = m => {
+  m = Number(m);
+  if(m === 0) return "a la hora";
+  if(m < 60) return m + " min antes";
+  if(m < 1440) return (m / 60) + (m === 60 ? " hora antes" : " horas antes");
+  return (m / 1440) + (m === 1440 ? " día antes" : " días antes");
+};
+
+/* ══════════════════════ operaciones sobre tareas ══════════════════════ */
+
+function nueva(datos){
+  const t = Object.assign({
+    id: uid(), titulo: "", nota: "", fecha: null, hora: null, dur: 30, rec: null,
+    hecha: false, creada: ahora(), mod: ahora(), sinc: null, gid: null, gcal: null
+  }, datos);
+  tareas.push(t);
+  guardarTareas();
+  return t;
+}
+
+const tocar = t => { t.mod = ahora(); };
+
+function borrar(t){
+  const i = tareas.indexOf(t);
+  if(i >= 0) tareas.splice(i, 1);
+  if(t.gid){                                   // que se vaya también del calendario
+    cola.push({ gid: t.gid, cal: t.gcal || cfg.calendarId || "primary" });
+    guardar(K_COLA, cola);
+    if(conectado()) vaciarCola().catch(() => {});
+  }
+  guardarTareas();
+}
+
+function alternarHecha(t){
+  t.hecha = !t.hecha;
+  tocar(t);
+  guardarTareas();
+  if(t.fecha && conectado()) empujar(t).catch(e => brindis(mensajeError(e)));
+}
+
+/* orden natural: primero lo que tiene hora, luego lo de todo el día */
+function ordenar(a, b){
+  const fa = a.fecha || "9999-99-99", fb = b.fecha || "9999-99-99";
+  if(fa !== fb) return fa < fb ? -1 : 1;
+  const ha = a.hora || "99:99", hb = b.hora || "99:99";
+  if(ha !== hb) return ha < hb ? -1 : 1;
+  return (a.creada || "") < (b.creada || "") ? -1 : 1;
+}
+
+const pendientes  = () => tareas.filter(t => !t.hecha);
+const sinFecha    = () => pendientes().filter(t => !t.fecha).sort(ordenar);
+const atrasadas   = () => pendientes().filter(t => t.fecha && t.fecha < hoyISO()).sort(ordenar);
+const deDia       = iso => tareas.filter(t => t.fecha === iso).sort(ordenar);
+
+/* ══════════════════════════════ pintado ══════════════════════════════ */
+
+let tab = "semana";
+let semana = 0;                       // 0 = esta semana, -1 anterior, +1 siguiente
+const abiertas = new Set();           // tareas con el editor desplegado
+
+function pintar(){
+  /* contadores */
+  const pend = pendientes();
+  $("#mPend").textContent = pend.length;
+  $("#mSin").textContent  = sinFecha().length;
+  $("#tSemana").textContent = "";
+  $("#tSin").textContent    = sinFecha().length ? "(" + sinFecha().length + ")" : "";
+  $("#tTodas").textContent  = pend.length ? "(" + pend.length + ")" : "";
+  $("#tHechas").textContent = "";
+
+  for(const b of document.querySelectorAll("#tabs button"))
+    b.classList.toggle("on", b.dataset.tab === tab);
+  for(const s of ["semana","sinfecha","todas","hechas","ajustes"])
+    $("#vista-" + s).hidden = (s !== tab);
+
+  if(tab === "semana")   pintarSemana();
+  if(tab === "sinfecha") pintarLista($("#listaSin"), sinFecha(), "Nada suelto. Todo lo pendiente tiene día.");
+  if(tab === "todas")    pintarLista($("#listaTodas"), pend.slice().sort(ordenar), "No hay nada pendiente.");
+  if(tab === "hechas")   pintarLista($("#listaHechas"),
+                            tareas.filter(t => t.hecha).sort((a, b) => (b.mod || "") < (a.mod || "") ? -1 : 1).slice(0, 100),
+                            "Aún no has terminado nada.");
+  pintarEstado();
+}
+
+function pintarLista(cont, lista, textoVacio){
+  cont.textContent = "";
+  if(!lista.length){ cont.appendChild(el("div", { class:"vacio", text: textoVacio })); return; }
+  const ul = el("ul", { class:"lista" });
+  for(const t of lista) ul.appendChild(nodoTarea(t));
+  cont.appendChild(ul);
+}
+
+function pintarSemana(){
+  const lunes = sumarDias(lunesDe(new Date()), semana * 7);
+  const domingo = sumarDias(lunes, 6);
+  $("#semTitulo").firstChild.textContent =
+    semana === 0 ? "Esta semana" : semana === 1 ? "La semana que viene" :
+    semana === -1 ? "La semana pasada" : "Semana del " + fechaCorta(aISO(lunes));
+  $("#semTitulo").querySelector("small").textContent =
+    fechaCorta(aISO(lunes)) + " – " + fechaLarga(aISO(domingo));
+
+  /* atrasadas: solo estorban si estás mirando de hoy en adelante */
+  const cajaAtras = $("#atrasadas");
+  cajaAtras.textContent = "";
+  const viejas = atrasadas();
+  const arriba = viejas.length > 0 && semana >= 0;      // ¿van en su propio bloque?
+  if(arriba){
+    cajaAtras.appendChild(el("h2", { class:"sec tarde" }, [
+      document.createTextNode("Se te pasaron"),
+      el("span", { class:"fecha", text: viejas.length + " " + (viejas.length === 1 ? "tarea" : "tareas") })
+    ]));
+    const ul = el("ul", { class:"lista" });
+    for(const t of viejas) ul.appendChild(nodoTarea(t));
+    cajaAtras.appendChild(ul);
+  }
+
+  const cont = $("#dias");
+  cont.textContent = "";
+  let algo = false;
+
+  for(let i = 0; i < 7; i++){
+    const d = sumarDias(lunes, i), iso = aISO(d);
+    /* lo atrasado ya se ha pintado arriba: no se repite en su día */
+    const tsDia = deDia(iso).filter(t => !(arriba && !t.hecha && iso < hoyISO()));
+    const evDia = eventos.filter(e => e.dia === iso);
+    if(tsDia.length || evDia.length) algo = true;
+
+    const caja = el("div", { class: "dia" + (i >= 5 ? " finde" : "") });
+    const esHoy = iso === hoyISO();
+    caja.appendChild(el("h2", { class: "sec" + (esHoy ? " hoy" : "") }, [
+      document.createTextNode(nombreDia(iso)),
+      el("span", { class:"fecha", text: fechaCorta(iso) })
+    ]));
+
+    if(!tsDia.length && !evDia.length){
+      caja.appendChild(el("div", { class:"vacio compacto", text:"—" }));
+    }else{
+      const ul = el("ul", { class:"lista" });
+      /* tareas y eventos ajenos mezclados y ordenados por hora */
+      const filas = tsDia.map(t => ({ h: t.hora || "99:99", nodo: () => nodoTarea(t) }))
+        .concat(evDia.map(e => ({ h: e.hora || "00:00", nodo: () => nodoEvento(e) })))
+        .sort((a, b) => a.h < b.h ? -1 : a.h > b.h ? 1 : 0);
+      for(const f of filas) ul.appendChild(f.nodo());
+      caja.appendChild(ul);
+    }
+    cont.appendChild(caja);
+  }
+
+  if(!algo){
+    cont.appendChild(el("div", { class:"vacio", style:"margin-top:12px",
+      text: semana === 0 ? "Semana limpia. Añade algo arriba o mira el cajón de sin fecha."
+                         : "Nada apuntado esta semana." }));
+  }
+}
+
+/* ---------- una tarea ---------- */
+function nodoTarea(t){
+  const li = el("li", { class: "tarea" + (t.hecha ? " hecha" : "") + (abiertas.has(t.id) ? " abierta" : ""),
+                        "data-id": t.id });
+
+  const chk = el("button", { class:"chk", type:"button", "aria-pressed": String(!!t.hecha),
+                             "aria-label": (t.hecha ? "Desmarcar: " : "Marcar como hecha: ") + t.titulo,
+                             onclick: e => { e.stopPropagation(); alternarHecha(t); pintar(); } });
+
+  const cuerpo = el("div", { class:"cuerpo", onclick: () => {
+    abiertas.has(t.id) ? abiertas.delete(t.id) : abiertas.add(t.id);
+    pintar();
+  }});
+  cuerpo.appendChild(el("div", { class:"tit", text: t.titulo || "(sin título)" }));
+
+  const l2 = el("div", { class:"linea2" });
+  if(t.fecha && (tab !== "semana" || t.fecha < hoyISO()))
+    l2.appendChild(el("span", { text: fechaCorta(t.fecha) }));
+  if(t.hora){
+    l2.appendChild(el("span", { class:"hora", text: t.hora }));
+    if(t.dur) l2.appendChild(el("span", { text: t.dur + " min" }));
+  }else if(t.fecha){
+    l2.appendChild(el("span", { text:"todo el día" }));
+  }
+  if(t.rec !== null && t.rec !== undefined && t.fecha)
+    l2.appendChild(el("span", { class:"marca a", text:"aviso " + minutosTexto(t.rec) }));
+  if(t.gid) l2.appendChild(el("span", { class:"marca g", text:"calendario" }));
+  else if(t.fecha && cfg.clientId) l2.appendChild(el("span", { class:"marca", text:"sin subir" }));
+  if(l2.childNodes.length) cuerpo.appendChild(l2);
+  if(t.nota) cuerpo.appendChild(el("div", { class:"nota", text: t.nota }));
+
+  const acc = el("div", { class:"acc" });
+  if(!t.fecha){
+    acc.appendChild(el("button", { class:"mini", type:"button", text:"Hoy",
+      onclick: () => { t.fecha = hoyISO(); tocar(t); guardarTareas(); sincronizarSuave(t); pintar(); } }));
+    acc.appendChild(el("button", { class:"mini", type:"button", text:"Mañana",
+      onclick: () => { t.fecha = isoMasDias(hoyISO(), 1); tocar(t); guardarTareas(); sincronizarSuave(t); pintar(); } }));
+  }else if(!t.hecha){
+    acc.appendChild(el("button", { class:"mini", type:"button", text:"+1 día",
+      onclick: () => { t.fecha = isoMasDias(t.fecha, 1); tocar(t); guardarTareas(); sincronizarSuave(t); pintar(); } }));
+    acc.appendChild(el("button", { class:"mini", type:"button", text:"Sin fecha",
+      onclick: () => { quitarFecha(t); pintar(); } }));
+  }
+
+  const cab = el("div", { class:"cab" }, [chk, cuerpo, acc]);
+  li.appendChild(cab);
+  if(abiertas.has(t.id)) li.appendChild(editor(t));
+  return li;
+}
+
+/* al quitarle la fecha deja de tener sitio en el calendario */
+function quitarFecha(t){
+  if(t.gid){
+    cola.push({ gid: t.gid, cal: t.gcal || cfg.calendarId || "primary" });
+    guardar(K_COLA, cola);
+    t.gid = null; t.gcal = null;
+    if(conectado()) vaciarCola().catch(() => {});
+  }
+  t.fecha = null; t.hora = null;
+  tocar(t);
+  guardarTareas();
+}
+
+/* ---------- editor desplegable ---------- */
+function editor(t){
+  const caja = el("div", { class:"editor" });
+
+  const fTit  = el("input", { type:"text", value: t.titulo, maxlength:"300" });
+  const fFec  = el("input", { type:"date", value: t.fecha || "" });
+  const fHor  = el("input", { type:"time", value: t.hora || "" });
+  const fDur  = el("input", { type:"number", min:"5", max:"1440", step:"5", value: t.dur || 30 });
+  const fRec  = el("select");
+  for(const [v, txt] of [["","Sin aviso"],["0","A la hora"],["5","5 minutos antes"],["10","10 minutos antes"],
+                         ["30","30 minutos antes"],["60","1 hora antes"],["120","2 horas antes"],["1440","1 día antes"]]){
+    const o = el("option", { value: v, text: txt });
+    if(String(t.rec === null || t.rec === undefined ? "" : t.rec) === v) o.selected = true;
+    fRec.appendChild(o);
+  }
+  const fNota = el("textarea", { rows:"3" });
+  fNota.value = t.nota || "";
+
+  const campo = (etiqueta, ctrl) => el("label", { class:"campo" }, [el("span", { text: etiqueta }), ctrl]);
+  caja.appendChild(campo("Título", fTit));
+  const rej = el("div", { class:"rejilla" }, [
+    campo("Fecha", fFec), campo("Hora", fHor), campo("Duración (min)", fDur), campo("Avisar", fRec)
+  ]);
+  caja.appendChild(rej);
+  caja.appendChild(campo("Nota", fNota));
+
+  const botones = el("div", { class:"botones" });
+  botones.appendChild(el("button", { class:"btn", type:"button", text:"Guardar", onclick: () => {
+    const antesFecha = t.fecha;
+    t.titulo = fTit.value.trim() || t.titulo;
+    t.fecha  = fFec.value || null;
+    t.hora   = t.fecha ? (fHor.value || null) : null;
+    t.dur    = Math.min(1440, Math.max(5, Number(fDur.value) || 30));
+    t.rec    = fRec.value === "" ? null : Number(fRec.value);
+    t.nota   = fNota.value;
+    tocar(t);
+    if(antesFecha && !t.fecha){ quitarFecha(t); }      // se queda sin sitio en Calendar
+    else { guardarTareas(); sincronizarSuave(t); }
+    abiertas.delete(t.id);
+    pintar();
+    brindis("Guardado");
+  }}));
+  botones.appendChild(el("button", { class:"btn suave", type:"button", text:"Cerrar",
+    onclick: () => { abiertas.delete(t.id); pintar(); } }));
+  botones.appendChild(el("span", { class:"sep" }));
+  if(t.gid && conectado()){
+    botones.appendChild(el("button", { class:"mini", type:"button", text:"Ver en Calendar",
+      onclick: () => window.open("https://calendar.google.com/calendar/r/day/" +
+        (t.fecha || hoyISO()).replace(/-/g, "/"), "_blank", "noopener") }));
+  }
+  botones.appendChild(el("button", { class:"btn peligro", type:"button", text:"Borrar", onclick: () => {
+    if(!confirm("¿Borrar «" + (t.titulo || "sin título") + "»?" + (t.gid ? " También se borrará del calendario." : ""))) return;
+    borrar(t); abiertas.delete(t.id); pintar(); brindis("Borrada");
+  }}));
+  caja.appendChild(botones);
+  return caja;
+}
+
+/* ---------- un evento ajeno del calendario (solo lectura) ---------- */
+function nodoEvento(ev){
+  const li = el("li", { class:"tarea evento" });
+  const marca = el("button", { class:"chk ev", type:"button", disabled:true, "aria-hidden":"true", tabindex:"-1" });
+  const cuerpo = el("div", { class:"cuerpo", style:"cursor:default" });
+  cuerpo.appendChild(el("div", { class:"tit", text: ev.titulo }));
+  const l2 = el("div", { class:"linea2" });
+  l2.appendChild(el("span", { class:"hora", text: ev.hora ? ev.hora + (ev.fin ? "–" + ev.fin : "") : "todo el día" }));
+  l2.appendChild(el("span", { text:"en el calendario" }));
+  if(ev.lugar) l2.appendChild(el("span", { text: ev.lugar.slice(0, 40) }));
+  cuerpo.appendChild(l2);
+  const acc = el("div", { class:"acc" });
+  if(ev.enlace) acc.appendChild(el("a", { class:"mini", href: ev.enlace, target:"_blank", rel:"noopener", text:"Abrir" }));
+  li.appendChild(el("div", { class:"cab" }, [marca, cuerpo, acc]));
+  return li;
+}
+
+/* ══════════════════════ Google: sesión y llamadas ══════════════════════ */
+
+const conectado = () => !!(token && token.access_token && token.exp > Date.now() + 30000);
+const caducada  = () => !!(cfg.clientId && token && !conectado());
+
+function cargarGIS(){
+  if(window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+  if(cargarGIS._p) return cargarGIS._p;
+  cargarGIS._p = new Promise((ok, fallo) => {
+    const s = document.createElement("script");
+    s.src = "https://accounts.google.com/gsi/client";
+    s.async = true; s.defer = true;
+    s.onload = () => ok();
+    s.onerror = () => { cargarGIS._p = null; fallo(new Error("No se ha podido cargar el script de Google (¿sin conexión?)")); };
+    document.head.appendChild(s);
+  });
+  return cargarGIS._p;
+}
+
+/* El modelo de token de Google abre una ventana emergente, así que esto solo
+   puede llamarse desde un clic; nunca desde una sincronización de fondo. */
+function pedirToken(){
+  return cargarGIS().then(() => new Promise((ok, fallo) => {
+    if(!cfg.clientId) return fallo(new Error("Falta el ID de cliente de OAuth (pestaña «Google»)"));
+    let cliente;
+    try{
+      cliente = google.accounts.oauth2.initTokenClient({
+        client_id: cfg.clientId.trim(),
+        scope: SCOPES,
+        prompt: "",
+        callback: resp => {
+          if(resp && resp.access_token){
+            token = { access_token: resp.access_token,
+                      exp: Date.now() + ((Number(resp.expires_in) || 3600) - 90) * 1000 };
+            guardar(K_TOKEN, token);
+            ok(token);
+          }else{
+            fallo(new Error("Google no ha concedido el permiso"));
+          }
+        },
+        error_callback: err => {
+          const tipo = err && err.type;
+          fallo(new Error(
+            tipo === "popup_closed"          ? "Has cerrado la ventana de Google" :
+            tipo === "popup_failed_to_open"  ? "El navegador ha bloqueado la ventana de Google; permite las ventanas emergentes de esta página" :
+            (err && err.message) || "No se ha podido pedir permiso a Google"));
+        }
+      });
+    }catch(e){ return fallo(new Error("ID de cliente no válido: " + e.message)); }
+    cliente.requestAccessToken();
+  }));
+}
+
+async function api(ruta, opciones){
+  if(!token || !token.access_token) throw new Error("Sin sesión de Google");
+  const o = Object.assign({}, opciones);
+  o.headers = Object.assign({ "Authorization": "Bearer " + token.access_token }, o.headers || {});
+  if(o.body && typeof o.body !== "string"){
+    o.body = JSON.stringify(o.body);
+    o.headers["Content-Type"] = "application/json";
+  }
+  let r;
+  try{ r = await fetch(API + ruta, o); }
+  catch(e){ throw new Error("Sin conexión con Google"); }
+  if(r.status === 401){
+    token = null; guardar(K_TOKEN, null);
+    throw new Error("La sesión de Google ha caducado; vuelve a conectar");
+  }
+  if(r.status === 204) return null;
+  const txt = await r.text();
+  let datos = null;
+  try{ datos = txt ? JSON.parse(txt) : null; }catch(e){}
+  if(!r.ok){
+    const det = datos && datos.error && (datos.error.message || datos.error.status);
+    const err = new Error("Google (" + r.status + "): " + (det || "error desconocido"));
+    err.status = r.status;
+    throw err;
+  }
+  return datos;
+}
+
+const mensajeError = e => (e && e.message) || String(e);
+const calActual = () => cfg.calendarId || "primary";
+
+/* lista con paginación */
+async function listarEventos(cal, params){
+  const salida = [];
+  let pageToken = null, vueltas = 0;
+  do{
+    const q = new URLSearchParams(Object.assign({ singleEvents:"true", orderBy:"startTime", maxResults:"250" }, params));
+    if(pageToken) q.set("pageToken", pageToken);
+    const r = await api("/calendars/" + encodeURIComponent(cal) + "/events?" + q.toString());
+    salida.push(...(r.items || []));
+    pageToken = r.nextPageToken;
+  }while(pageToken && ++vueltas < 12);
+  return salida;
+}
+
+/* ---------- conversión tarea ⇄ evento ---------- */
+function rfc3339(d){
+  const off = -d.getTimezoneOffset(), signo = off >= 0 ? "+" : "-", a = Math.abs(off);
+  return d.getFullYear() + "-" + dosD(d.getMonth() + 1) + "-" + dosD(d.getDate()) +
+         "T" + dosD(d.getHours()) + ":" + dosD(d.getMinutes()) + ":00" +
+         signo + dosD(Math.floor(a / 60)) + ":" + dosD(a % 60);
+}
+
+function eventoDesdeTarea(t){
+  const ev = {
+    summary: (t.hecha ? "✔ " : "") + (t.titulo || "(sin título)"),
+    description: t.nota || "",
+    extendedProperties: { private: {
+      vghApp: "1", vghTareaId: t.id, vghHecha: t.hecha ? "1" : "0"
+    }}
+  };
+  if(t.hora){
+    const ini = momento(t);
+    const fin = new Date(ini.getTime() + (Number(t.dur) || 30) * 60000);
+    ev.start = { dateTime: rfc3339(ini), timeZone: TZ };
+    ev.end   = { dateTime: rfc3339(fin), timeZone: TZ };
+  }else{
+    ev.start = { date: t.fecha };
+    ev.end   = { date: isoMasDias(t.fecha, 1) };
+  }
+  ev.reminders = (t.rec === null || t.rec === undefined)
+    ? { useDefault:false, overrides: [] }
+    : { useDefault:false, overrides: [{ method:"popup", minutes: Number(t.rec) }] };
+  return ev;
+}
+
+function tareaDesdeEvento(ev, cal){
+  const p = (ev.extendedProperties && ev.extendedProperties.private) || {};
+  const t = {
+    id: p.vghTareaId || uid(),
+    titulo: (ev.summary || "(sin título)").replace(/^✔\s*/, ""),
+    nota: ev.description || "",
+    hecha: p.vghHecha === "1" || /^✔/.test(ev.summary || ""),
+    gid: ev.id, gcal: cal,
+    mod: ev.updated || ahora(),
+    sinc: ev.updated || ahora(),      // marca de aguas: hasta aquí, local y remoto son iguales
+    creada: ev.created || ahora(),
+    dur: 30, rec: null
+  };
+  if(ev.start && ev.start.date){
+    t.fecha = ev.start.date; t.hora = null;
+  }else{
+    const ini = new Date(ev.start.dateTime), fin = new Date((ev.end && ev.end.dateTime) || ev.start.dateTime);
+    t.fecha = aISO(ini);
+    t.hora  = dosD(ini.getHours()) + ":" + dosD(ini.getMinutes());
+    t.dur   = Math.max(5, Math.round((fin - ini) / 60000)) || 30;
+  }
+  const ov = ev.reminders && ev.reminders.overrides;
+  if(ov && ov.length) t.rec = Number(ov[0].minutes);
+  return t;
+}
+
+/* ══════════════════════ sincronización en dos sentidos ══════════════════════ */
+
+const enc = encodeURIComponent;
+const rutaEvento = (cal, gid) => "/calendars/" + enc(cal) + "/events/" + enc(gid);
+let rango = { d1:null, d2:null };          // ventana de eventos ajenos ya cargada
+
+/* sube una tarea concreta (crea o actualiza su evento) */
+async function empujar(t){
+  if(!t.fecha) return;
+  const cal = t.gcal || calActual();
+  const cuerpo = eventoDesdeTarea(t);
+  let r = null;
+  if(t.gid){
+    try{
+      r = await api(rutaEvento(cal, t.gid), { method:"PATCH", body: cuerpo });
+    }catch(e){
+      if(e.status !== 404 && e.status !== 410) throw e;
+      t.gid = null;                          // lo habían borrado: se vuelve a crear
+    }
+  }
+  if(!r){
+    r = await api("/calendars/" + enc(calActual()) + "/events", { method:"POST", body: cuerpo });
+    t.gcal = calActual();
+  }
+  t.gid = r.id;
+  t.mod = r.updated || ahora();               // así el próximo cotejo no lo ve “cambiado”
+  t.sinc = t.mod;
+  guardarTareas();
+}
+
+/* empujón silencioso tras una edición suelta */
+function sincronizarSuave(t){
+  if(!conectado() || !t.fecha) return;
+  empujar(t).then(() => { pintarEstado(); })
+            .catch(e => { ultimoError = mensajeError(e); brindis(ultimoError); pintarEstado(); });
+}
+
+async function vaciarCola(){
+  if(!cola.length) return;
+  const restan = [];
+  for(const c of cola){
+    try{ await api(rutaEvento(c.cal, c.gid), { method:"DELETE" }); }
+    catch(e){ if(e.status !== 404 && e.status !== 410) restan.push(c); }
+  }
+  cola = restan;
+  guardar(K_COLA, cola);
+}
+
+async function sincronizar(){
+  if(sincronizando) return;
+  if(!conectado()) throw new Error("Sin sesión de Google");
+  sincronizando = true; ultimoError = ""; pintarEstado();
+  try{
+    await vaciarCola();
+    const cal = calActual();
+    const desde = isoMasDias(hoyISO(), -400), hasta = isoMasDias(hoyISO(), 500);
+
+    /* 1 · los eventos que ha creado esta app, reconocibles por su marca */
+    const mios = await listarEventos(cal, {
+      privateExtendedProperty: "vghApp=1",
+      timeMin: deISO(desde).toISOString(),
+      timeMax: deISO(hasta).toISOString()
+    });
+
+    const porTarea = new Map();
+    for(const ev of mios){
+      const p = (ev.extendedProperties && ev.extendedProperties.private) || {};
+      if(!p.vghTareaId) continue;
+      if(porTarea.has(p.vghTareaId)){        // duplicado (dos dispositivos a la vez)
+        try{ await api(rutaEvento(cal, ev.id), { method:"DELETE" }); }catch(e){}
+      }else{
+        porTarea.set(p.vghTareaId, ev);
+      }
+    }
+
+    /* 2 · calendario → aquí: lo cambiado fuera manda si es más reciente */
+    for(const [tid, ev] of porTarea){
+      const t = tareas.find(x => x.id === tid);
+      const remoto = tareaDesdeEvento(ev, cal);
+      remoto.id = tid;
+      if(!t){
+        tareas.push(remoto);                 // creada en otro dispositivo
+      }else if(new Date(ev.updated || 0) > new Date(t.mod || 0)){
+        Object.assign(t, remoto, { creada: t.creada || remoto.creada });
+      }
+    }
+
+    /* 3 · borrado en el calendario = borrado aquí */
+    const vivos = new Set(Array.from(porTarea.values(), e => e.id));
+    for(let i = tareas.length - 1; i >= 0; i--){
+      const t = tareas[i];
+      if(!t.gid || vivos.has(t.gid)) continue;
+      if(t.gcal && t.gcal !== cal) continue;                         // su evento vive en otro calendario
+      if(!t.fecha || t.fecha < desde || t.fecha > hasta) continue;   // fuera de la ventana consultada
+      /* si hay cambios locales sin subir, mandan ellos: en el paso 4 se recrea */
+      if(t.sinc && new Date(t.mod || 0) <= new Date(t.sinc)) tareas.splice(i, 1);
+    }
+
+    /* 4 · aquí → calendario: lo nuevo y lo editado en local */
+    for(const t of tareas){
+      if(!t.fecha) continue;
+      const ev = porTarea.get(t.id);
+      if(!ev || new Date(t.mod || 0) > new Date(ev.updated || 0)) await empujar(t);
+    }
+
+    guardarTareas();
+
+    /* 5 · el resto de la agenda, para ver la semana en contexto */
+    await cargarEventos(true);
+
+    ultimaSync = Date.now();
+  }catch(e){
+    ultimoError = mensajeError(e);
+    throw e;
+  }finally{
+    sincronizando = false;
+    pintar();
+  }
+}
+
+/* eventos ajenos de la ventana visible (solo lectura) */
+async function cargarEventos(forzar){
+  if(!conectado()) return;
+  const lunes = sumarDias(lunesDe(new Date()), semana * 7);
+  const d1 = aISO(sumarDias(lunes, -14)), d2 = aISO(sumarDias(lunes, 49));
+  if(!forzar && rango.d1 && d1 >= rango.d1 && d2 <= rango.d2) return;
+
+  const items = await listarEventos(calActual(), {
+    timeMin: deISO(d1).toISOString(),
+    timeMax: deISO(d2).toISOString()
+  });
+
+  const salida = [];
+  for(const ev of items){
+    const p = (ev.extendedProperties && ev.extendedProperties.private) || {};
+    if(p.vghApp === "1") continue;                       // ese ya se pinta como tarea
+    if(ev.status === "cancelled") continue;
+    if((ev.attendees || []).some(a => a.self && a.responseStatus === "declined")) continue;
+    const comun = { titulo: ev.summary || "(sin título)", lugar: ev.location || "", enlace: ev.htmlLink || "" };
+    if(ev.start && ev.start.date){
+      const fin = (ev.end && ev.end.date) || isoMasDias(ev.start.date, 1);
+      let dia = ev.start.date;
+      for(let n = 0; n < 21 && dia < fin; n++, dia = isoMasDias(dia, 1))
+        salida.push(Object.assign({ dia, hora:null }, comun));
+    }else if(ev.start && ev.start.dateTime){
+      const ini = new Date(ev.start.dateTime);
+      const f   = new Date((ev.end && ev.end.dateTime) || ev.start.dateTime);
+      salida.push(Object.assign({
+        dia: aISO(ini),
+        hora: dosD(ini.getHours()) + ":" + dosD(ini.getMinutes()),
+        fin: aISO(f) === aISO(ini) ? dosD(f.getHours()) + ":" + dosD(f.getMinutes()) : null
+      }, comun));
+    }
+  }
+  eventos = salida;
+  rango = { d1, d2 };
+}
+
+async function cargarCalendarios(){
+  const sel = $("#cCalendario");
+  try{
+    const r = await api("/users/me/calendarList?minAccessRole=writer&maxResults=250");
+    const items = (r && r.items) || [];
+    if(!items.length) return;
+    sel.textContent = "";
+    for(const c of items){
+      const o = el("option", { value: c.id, text: (c.summary || c.id) + (c.primary ? " · principal" : "") });
+      if(c.id === calActual()) o.selected = true;
+      sel.appendChild(o);
+    }
+    if(!items.some(c => c.id === calActual())){
+      const o = el("option", { value: calActual(), text: calActual() });
+      o.selected = true; sel.appendChild(o);
+    }
+  }catch(e){ /* sin permiso de lista: se sigue usando el calendario principal */ }
+}
+
+/* ══════════════════════ estado visible de la conexión ══════════════════════ */
+
+function pintarEstado(){
+  const chip = $("#estado");
+  chip.textContent = "";
+  let clase = "off", txt = "Solo en este dispositivo", pista = "Conectar con Google Calendar";
+
+  if(sincronizando){ clase = "wip"; txt = "Sincronizando…"; }
+  else if(ultimoError){ clase = "err"; txt = "Error de sincronización"; pista = ultimoError; }
+  else if(conectado()){
+    clase = "on";
+    txt = "Google conectado" + (ultimaSync ? " · " + dosD(new Date(ultimaSync).getHours()) + ":" +
+          dosD(new Date(ultimaSync).getMinutes()) : "");
+    pista = "Sincronizar ahora";
+  }
+  else if(caducada()){ clase = "err"; txt = "Sesión caducada · reconectar"; }
+  else if(cfg.clientId){ txt = "Sin conectar · toca aquí"; }
+
+  chip.appendChild(el("span", { class:"punto " + clase }));
+  chip.appendChild(document.createTextNode(txt));
+  chip.title = pista;
+  chip.style.cursor = "pointer";
+
+  /* espejo en la pestaña de ajustes */
+  const aj = $("#ajEstado");
+  aj.textContent = !cfg.clientId
+    ? "Sin conectar. La app funciona igual sin Google, pero entonces las tareas no salen de este navegador."
+    : conectado() ? "Conectado. Las tareas con fecha se escriben en el calendario elegido y lo que cambies en Google vuelve aquí al sincronizar."
+    : caducada()  ? "La sesión de Google dura una hora; pulsa «Conectar con Google» para renovarla."
+    : "ID de cliente guardado. Pulsa «Conectar con Google» para dar permiso.";
+
+  const av = $("#ajAviso");
+  av.textContent = "";
+  if(ultimoError) av.appendChild(el("div", { class:"aviso mal", text: ultimoError }));
+  if(cola.length) av.appendChild(el("div", { class:"aviso",
+    text: cola.length + " borrado(s) pendiente(s) de propagar al calendario." }));
+
+  const per = ("Notification" in window) ? Notification.permission : "no";
+  $("#estadoAvisos").textContent =
+    per === "granted" ? "Activados en este navegador." :
+    per === "denied"  ? "Bloqueados: hay que permitirlos en los ajustes del navegador." :
+    per === "no"      ? "Este navegador no admite notificaciones." : "Sin activar.";
+  $("#bAvisos").disabled = (per === "granted" || per === "no");
+}
+
+/* ══════════════════════ avisos locales mientras la página esté abierta ══════════════════════ */
+
+function revisarAvisos(){
+  if(!("Notification" in window) || Notification.permission !== "granted") return;
+  const t0 = Date.now();
+  let cambia = false;
+  for(const t of tareas){
+    if(t.hecha || !t.fecha || !t.hora || t.rec === null || t.rec === undefined) continue;
+    const m = momento(t);
+    if(!m) continue;
+    const clave = t.id + "@" + t.fecha + "T" + t.hora;
+    if(avisados[clave]) continue;
+    const disparo = m.getTime() - Number(t.rec) * 60000;
+    if(t0 >= disparo && t0 < disparo + 15 * 60000){
+      try{
+        new Notification(t.titulo || "Tarea", {
+          body: (Number(t.rec) === 0 ? "Ahora" : "En " + minutosTexto(t.rec).replace(" antes", "")) +
+                " · " + t.hora + (t.nota ? " · " + t.nota.slice(0, 80) : ""),
+          tag: clave
+        });
+      }catch(e){}
+      avisados[clave] = t0;
+      cambia = true;
+    }
+  }
+  if(cambia){
+    const claves = Object.keys(avisados);
+    if(claves.length > 300)                        // poda: nos quedamos con los 150 últimos
+      avisados = claves.sort((a, b) => avisados[a] - avisados[b]).slice(-150)
+                       .reduce((o, k) => (o[k] = avisados[k], o), {});
+    guardar(K_AVISOS, avisados);
+  }
+}
+
+/* ══════════════════════ cableado de la interfaz ══════════════════════ */
+
+/* --- alta rápida --- */
+function fechaDeAtajo(clave){
+  const h = hoyISO();
+  if(clave === "hoy")    return h;
+  if(clave === "manana") return isoMasDias(h, 1);
+  if(clave === "semana") return isoMasDias(h, 7);
+  if(clave === "finde"){
+    const idx = (new Date().getDay() + 6) % 7;     // 0 = lunes
+    return isoMasDias(h, (5 - idx + 7) % 7);       // próximo sábado (hoy si ya lo es)
+  }
+  return "";
+}
+
+function pintarChips(){
+  const v = $("#aFecha").value;
+  for(const c of document.querySelectorAll(".chips .chip[data-cuando]"))
+    c.classList.toggle("on", fechaDeAtajo(c.dataset.cuando) === v);
+}
+
+for(const c of document.querySelectorAll(".chips .chip[data-cuando]")){
+  c.addEventListener("click", () => { $("#aFecha").value = fechaDeAtajo(c.dataset.cuando); pintarChips(); });
+}
+$("#aFecha").addEventListener("change", pintarChips);
+$("#masOpciones").addEventListener("click", () => {
+  const a = $("#avanzado"), abierto = a.classList.toggle("abierto");
+  $("#masOpciones").setAttribute("aria-expanded", String(abierto));
+  $("#masOpciones").textContent = abierto ? "Hora y aviso ▴" : "Hora y aviso ▾";
+});
+
+$("#alta").addEventListener("submit", e => {
+  e.preventDefault();
+  const titulo = $("#aTitulo").value.trim();
+  if(!titulo){ $("#aTitulo").focus(); return; }
+  const fecha = $("#aFecha").value || null;
+  const t = nueva({
+    titulo,
+    fecha,
+    hora: fecha ? ($("#aHora").value || null) : null,
+    dur:  Math.min(1440, Math.max(5, Number($("#aDur").value) || 30)),
+    rec:  $("#aRec").value === "" ? null : Number($("#aRec").value),
+    nota: $("#aNota").value.trim()
+  });
+  $("#aTitulo").value = ""; $("#aNota").value = "";
+  $("#aTitulo").focus();
+  sincronizarSuave(t);
+  if(fecha && tab === "sinfecha") tab = "semana";
+  pintar();
+  brindis(fecha ? "Apuntada para el " + fechaCorta(fecha) : "Guardada sin fecha");
+});
+
+/* --- pestañas y semana --- */
+$("#tabs").addEventListener("click", e => {
+  const b = e.target.closest("button[data-tab]");
+  if(!b) return;
+  tab = b.dataset.tab;
+  pintar();
+});
+$("#semAnt").addEventListener("click", () => { semana--; pintar(); cargarEventos().then(pintar).catch(() => {}); });
+$("#semSig").addEventListener("click", () => { semana++; pintar(); cargarEventos().then(pintar).catch(() => {}); });
+$("#semHoy").addEventListener("click", () => { semana = 0; pintar(); });
+
+/* --- barra de estado: un toque conecta o sincroniza --- */
+$("#estado").addEventListener("click", () => {
+  if(!cfg.clientId){ tab = "ajustes"; pintar(); $("#cClientId").focus(); return; }
+  conectado() ? lanzarSync() : conectar();
+});
+
+/* --- ajustes --- */
+$("#cClientId").addEventListener("change", () => {
+  cfg.clientId = $("#cClientId").value.trim();
+  guardarCfg();
+  pintarEstado();
+});
+$("#cCalendario").addEventListener("change", () => {
+  const anterior = calActual();
+  cfg.calendarId = $("#cCalendario").value;
+  guardarCfg();
+  rango = { d1:null, d2:null };
+  eventos = [];
+  /* los eventos ya escritos se borran del calendario viejo y se recrean en el nuevo */
+  let mudadas = 0;
+  for(const t of tareas){
+    if(!t.gid || (t.gcal || anterior) !== anterior) continue;
+    cola.push({ gid: t.gid, cal: anterior });
+    t.gid = null; t.gcal = null; tocar(t);
+    mudadas++;
+  }
+  if(mudadas){ guardar(K_COLA, cola); guardarTareas(); }
+  pintar();
+  if(conectado()) lanzarSync();
+  else if(mudadas) brindis(mudadas + " tarea(s) se moverán al conectar");
+});
+
+function conectar(){
+  cfg.clientId = $("#cClientId").value.trim() || cfg.clientId;
+  guardarCfg();
+  if(!cfg.clientId){ tab = "ajustes"; pintar(); brindis("Pega antes el ID de cliente de OAuth"); return; }
+  ultimoError = ""; pintarEstado();
+  pedirToken()
+    .then(() => cargarCalendarios())
+    .then(() => sincronizar())
+    .then(() => brindis("Conectado y sincronizado"))
+    .catch(e => { ultimoError = mensajeError(e); brindis(ultimoError); pintar(); });
+}
+
+function lanzarSync(){
+  if(!conectado()){ conectar(); return; }
+  sincronizar()
+    .then(() => brindis("Sincronizado"))
+    .catch(e => brindis(mensajeError(e)));
+}
+
+$("#bConectar").addEventListener("click", conectar);
+$("#bSincronizar").addEventListener("click", lanzarSync);
+$("#bDesconectar").addEventListener("click", () => {
+  if(token && token.access_token && window.google && google.accounts && google.accounts.oauth2){
+    try{ google.accounts.oauth2.revoke(token.access_token, () => {}); }catch(e){}
+  }
+  token = null; guardar(K_TOKEN, null);
+  eventos = []; rango = { d1:null, d2:null }; ultimoError = "";
+  pintar();
+  brindis("Desconectado. Las tareas siguen aquí.");
+});
+
+$("#copiarOrigen").addEventListener("click", () => {
+  const txt = $("#origen").textContent;
+  const fin = () => brindis("Origen copiado");
+  if(navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(fin, () => prompt("Copia esto:", txt));
+  else prompt("Copia esto:", txt);
+});
+
+$("#bAvisos").addEventListener("click", () => {
+  if(!("Notification" in window)) return;
+  Notification.requestPermission().then(() => { cfg.avisos = Notification.permission === "granted"; guardarCfg(); pintarEstado(); });
+});
+
+/* --- copia de seguridad --- */
+$("#bExportar").addEventListener("click", () => {
+  const datos = JSON.stringify({ version:1, exportado: ahora(), tareas }, null, 2);
+  const url = URL.createObjectURL(new Blob([datos], { type:"application/json" }));
+  const a = el("a", { href:url, download:"tareas-" + hoyISO() + ".json" });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+});
+$("#bImportar").addEventListener("click", () => $("#ficheroImport").click());
+$("#ficheroImport").addEventListener("change", e => {
+  const f = e.target.files && e.target.files[0];
+  if(!f) return;
+  const lector = new FileReader();
+  lector.onload = () => {
+    try{
+      const d = JSON.parse(lector.result);
+      const lista = Array.isArray(d) ? d : d.tareas;
+      if(!Array.isArray(lista)) throw new Error("El fichero no tiene una lista de tareas");
+      const conocidas = new Set(tareas.map(t => t.id));
+      let n = 0;
+      for(const t of lista){
+        if(!t || typeof t.titulo !== "string" || conocidas.has(t.id)) continue;
+        nueva(Object.assign({}, t, { gid: null, gcal: null, id: t.id || uid() }));
+        n++;
+      }
+      guardarTareas(); pintar();
+      brindis(n + " tarea(s) importada(s)");
+    }catch(err){ brindis("No se ha podido leer: " + err.message); }
+  };
+  lector.readAsText(f);
+  e.target.value = "";
+});
+$("#bBorrarTodo").addEventListener("click", () => {
+  if(!confirm("Se borran todas las tareas de este dispositivo. Lo que ya esté en Google Calendar se queda allí. ¿Seguir?")) return;
+  tareas = []; abiertas.clear();
+  guardarTareas(); pintar();
+  brindis("Lista vacía");
+});
+$("#limpiarHechas").addEventListener("click", () => {
+  const hechas = tareas.filter(t => t.hecha);
+  if(!hechas.length) return;
+  if(!confirm("¿Borrar " + hechas.length + " tarea(s) hecha(s)? También desaparecerán del calendario.")) return;
+  for(const t of hechas.slice()) borrar(t);
+  pintar();
+  brindis("Limpiado");
+});
+
+/* ══════════════════════ arranque ══════════════════════ */
+
+$("#origen").textContent = location.origin && location.origin !== "null" ? location.origin : "(abre la página por http/https)";
+$("#cClientId").value = cfg.clientId || "";
+if(cfg.calendarId && cfg.calendarId !== "primary"){
+  const o = el("option", { value: cfg.calendarId, text: cfg.calendarId });
+  o.selected = true;
+  $("#cCalendario").appendChild(o);
+}
+$("#aFecha").value = "";
+pintarChips();
+pintar();
+
+const reloj = () => {
+  const d = new Date();
+  $("#mReloj").textContent = dosD(d.getHours()) + ":" + dosD(d.getMinutes());
+};
+reloj();
+setInterval(reloj, 20000);
+setInterval(revisarAvisos, 30000);
+revisarAvisos();
+
+/* si el permiso de la última vez sigue vivo, se pone al día solo */
+if(conectado()){
+  cargarCalendarios().catch(() => {});
+  sincronizar().catch(e => { brindis(mensajeError(e)); });
+}else{
+  pintarEstado();
+}
+
+setInterval(() => {
+  if(conectado() && !document.hidden && !sincronizando) sincronizar().catch(() => {});
+}, 10 * 60000);
+
+document.addEventListener("visibilitychange", () => {
+  if(!document.hidden){
+    reloj(); revisarAvisos();
+    if(conectado() && ultimaSync && Date.now() - ultimaSync > 120000) sincronizar().catch(() => {});
+  }
+});
+
+})();
+</script>
+</body>
+</html>

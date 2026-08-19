@@ -100,7 +100,7 @@
 
   <div class="meta">
     <span>Pruebas <b id="count">0</b></span>
-    <span>Actualizado <b>16.08.2026</b></span>
+    <span>Actualizado <b>19.08.2026</b></span>
     <span>Hoy <b id="clock">--:--</b></span>
   </div>
 
@@ -119,6 +119,12 @@
 /* Para añadir una prueba nueva basta con una línea más aquí.
    grupo: "activas" | "archivo"   ·   estado: "on" | "wip" | "old"     */
 const APPS = [
+  {
+    href:"tareas.html", icon:"cal", grupo:"activas", estado:"on",
+    name:"Tareas y recordatorios",
+    desc:"La semana que viene de un vistazo y un cajón para lo que aún no tiene fecha. Si conectas tu cuenta, las tareas con fecha van y vienen de Google Calendar.",
+    tags:["Google Calendar","OAuth","Offline"]
+  },
   {
     href:"comecocos.html", icon:"pac", grupo:"activas", estado:"on",
     name:"Comecocos familiar",
@@ -146,6 +152,19 @@ const APPS = [
 ];
 
 const ICONS = {
+  cal(g){
+    g.fillStyle = "#F3F8F9"; g.fillRect(0, 0, 44, 44);
+    g.fillStyle = "#fff"; g.fillRect(5, 9, 34, 30);
+    g.strokeStyle = "#0C2430"; g.lineWidth = 1.6; g.strokeRect(5, 9, 34, 30);
+    g.fillStyle = "#C42F26"; g.fillRect(5, 9, 34, 7);           // cabecera del mes
+    g.fillStyle = "#0C2430";
+    g.fillRect(12.5, 4.5, 2.5, 7); g.fillRect(28.5, 4.5, 2.5, 7); // anillas
+    g.fillStyle = "rgba(12,36,48,.22)";                          // cuadrícula de días
+    for(let f = 0; f < 3; f++) for(let c = 0; c < 4; c++) g.fillRect(9 + c*7.5, 20 + f*6, 4.5, 3);
+    g.strokeStyle = "#1B7A57"; g.lineWidth = 3.2;                // el visto de "hecho"
+    g.lineCap = "round"; g.lineJoin = "round";
+    g.beginPath(); g.moveTo(15, 29); g.lineTo(20.5, 34.5); g.lineTo(33, 20); g.stroke();
+  },
   pac(g){
     g.fillStyle = "#0C2430"; g.fillRect(0, 0, 44, 44);
     g.fillStyle = "#E8B200";
