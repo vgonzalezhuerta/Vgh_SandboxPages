@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Buzón</title>
+<meta name="description" content="App instalable que recoge el texto, los enlaces y las imágenes que le compartes desde cualquier otra app.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0C2430">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Buzón">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icono-192.png">
+<link rel="icon" href="icono-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#D9E5EA;
+    --panel:#F3F8F9;
+    --grid:#BCD0D8;
+    --ink:#0C2430;
+    --ink-2:#4A717F;
+    --rule:rgba(12,36,48,.22);
+    --pen-r:#C42F26;
+    --pen-b:#17548C;
+    --pen-g:#1B7A57;
+    --amber:#9E6210;
+    --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+    --cond:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px,transparent 1px),
+      linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+    background-size:24px 24px,24px 24px;
+    color:var(--ink);
+    font-family:var(--mono);
+    font-size:14px;line-height:1.45;
+    padding:calc(16px + env(safe-area-inset-top)) 14px calc(40px + env(safe-area-inset-bottom));
+    -webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;
+  }
+  body.soltando{outline:3px dashed var(--pen-b);outline-offset:-8px}
+  .wrap{max-width:760px;margin:0 auto}
+
+  header.masthead{border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:6px}
+  .eyebrow{font-family:var(--cond);font-weight:600;letter-spacing:.22em;text-transform:uppercase;font-size:11px;color:var(--ink-2);margin:0}
+  .eyebrow a{color:inherit;text-decoration:none;border-bottom:1px solid var(--rule)}
+  h1{font-family:var(--cond);font-weight:700;font-size:clamp(30px,10vw,46px);line-height:.95;letter-spacing:-.01em;text-transform:uppercase;margin:4px 0 6px}
+  .sub{margin:0;font-size:12.5px;color:var(--ink-2);max-width:60ch}
+
+  .meta{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-family:var(--cond);text-transform:uppercase;
+        letter-spacing:.14em;font-size:10.5px;color:var(--ink-2);padding:8px 0;border-bottom:1px solid var(--rule);margin-bottom:14px}
+  .meta b{font-family:var(--mono);letter-spacing:0;color:var(--ink);font-weight:600}
+  .punto{display:inline-block;width:8px;height:8px;border:1px solid var(--ink-2);margin-right:5px;vertical-align:-1px}
+  .punto.on{background:var(--pen-g);border-color:var(--pen-g)}
+  .punto.err{background:var(--pen-r);border-color:var(--pen-r)}
+
+  button,input,select,textarea{font:inherit;color:inherit}
+  .btn{
+    font-family:var(--cond);font-weight:600;font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+    background:var(--panel);color:var(--ink);border:1px solid var(--ink);box-shadow:2px 2px 0 var(--ink);
+    padding:7px 10px;cursor:pointer;line-height:1.1;
+  }
+  .btn:hover{background:#fff}
+  .btn:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
+  .btn[disabled]{opacity:.45;cursor:default;box-shadow:none;transform:none}
+  .btn.suave{border-color:var(--rule);box-shadow:none;color:var(--ink-2);background:transparent}
+  .btn.suave:hover{color:var(--ink);border-color:var(--ink);background:var(--panel)}
+  .btn.peligro{color:var(--pen-r);border-color:var(--pen-r);box-shadow:2px 2px 0 var(--pen-r)}
+  .btn.peligro:active{box-shadow:0 0 0 var(--pen-r)}
+  textarea,input[type=search]{background:var(--panel);border:1px solid var(--rule);padding:9px;font-size:13.5px;width:100%;border-radius:0}
+  textarea:focus,input:focus{outline:2px solid var(--pen-b);outline-offset:-2px;background:#fff}
+
+  .bloque{background:var(--panel);border:1px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:12px;margin-bottom:14px}
+  .bloque h3{font-family:var(--cond);font-weight:700;text-transform:uppercase;letter-spacing:.14em;font-size:12px;margin:0 0 6px}
+  .bloque p{font-size:12px;color:var(--ink-2);margin:0 0 8px}
+  .bloque ol{font-size:12px;color:var(--ink-2);margin:0 0 4px;padding-left:20px}
+  .bloque ol li{margin-bottom:4px}
+  .bloque code{background:#fff;border:1px solid var(--rule);padding:1px 4px;font-size:11.5px}
+  .botonera{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  .instalar{border-left:4px solid var(--pen-b)}
+  .instalar.lista{border-left-color:var(--pen-g)}
+
+  .filtros{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  .chip{
+    font-family:var(--cond);font-weight:600;font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+    border:1px solid var(--rule);background:transparent;color:var(--ink-2);padding:5px 8px;cursor:pointer;
+  }
+  .chip:hover{border-color:var(--ink);color:var(--ink)}
+  .chip.on{border-color:var(--pen-b);color:var(--pen-b);background:#fff}
+  .buscador{flex:1;min-width:130px}
+
+  ul.lista{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+  li.entrada{background:var(--panel);border:1px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:10px}
+  .cabE{display:flex;gap:8px;align-items:center;font-family:var(--cond);font-size:10px;letter-spacing:.14em;
+        text-transform:uppercase;color:var(--ink-2);margin-bottom:6px}
+  .cabE .tag{border:1px solid var(--rule);padding:1px 5px}
+  .cabE .tag.texto{border-color:var(--ink-2)}
+  .cabE .tag.enlace{border-color:var(--pen-b);color:var(--pen-b)}
+  .cabE .tag.imagen{border-color:var(--pen-g);color:var(--pen-g)}
+  .cabE .sep{flex:1}
+  .tituloE{font-family:var(--cond);font-weight:700;font-size:15px;line-height:1.15;margin-bottom:3px;word-break:break-word}
+  .textoE{font-size:13px;white-space:pre-wrap;word-break:break-word;max-height:8.2em;overflow:hidden;position:relative}
+  .textoE.todo{max-height:none}
+  .textoE.recortado::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2.2em;
+    background:linear-gradient(transparent,var(--panel))}
+  .enlaceE{display:block;font-size:12.5px;color:var(--pen-b);word-break:break-all;margin-top:4px}
+  .fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin-top:8px}
+  .fotos a{display:block;border:1px solid var(--rule);background:#fff;line-height:0}
+  .fotos img{width:100%;height:96px;object-fit:cover;display:block}
+  .accE{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+  .mini{
+    font-family:var(--cond);font-weight:600;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;
+    background:transparent;border:1px solid var(--rule);color:var(--ink-2);padding:4px 6px;cursor:pointer;text-decoration:none;
+  }
+  .mini:hover{color:var(--ink);border-color:var(--ink);background:#fff}
+  .mini.r{color:var(--pen-r);border-color:rgba(196,47,38,.4)}
+  .mini.r:hover{border-color:var(--pen-r)}
+
+  .vacio{border:1px dashed var(--rule);padding:20px 14px;text-align:center;color:var(--ink-2);font-size:12.5px}
+  .vacio b{display:block;font-family:var(--cond);text-transform:uppercase;letter-spacing:.16em;font-size:11px;margin-bottom:6px;color:var(--ink)}
+
+  footer{margin-top:26px;border-top:1px solid var(--rule);padding-top:10px;font-size:11.5px;color:var(--ink-2)}
+  footer code{background:var(--panel);border:1px solid var(--rule);padding:1px 4px}
+  footer a{color:var(--pen-b)}
+
+  #brindis{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);
+           background:var(--ink);color:#fff;font-family:var(--cond);font-size:12px;letter-spacing:.1em;
+           text-transform:uppercase;padding:9px 14px;z-index:9;max-width:92vw;text-align:center;
+           opacity:0;pointer-events:none;transition:opacity .18s linear}
+  #brindis.ver{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <p class="eyebrow"><a href="../index.html">Vgh · Sandbox Pages</a></p>
+    <h1>Buzón</h1>
+    <p class="sub">Instálala y aparecerá en el menú de compartir del móvil. Lo que le mandes desde cualquier otra app —un texto, un enlace, una foto— se queda aquí guardado en el dispositivo.</p>
+  </header>
+
+  <div class="meta">
+    <span id="estadoSW"><span class="punto"></span>Preparando…</span>
+    <span>Guardado <b id="mTotal">0</b></span>
+    <span>Ocupa <b id="mEspacio">—</b></span>
+  </div>
+
+  <div class="bloque instalar" id="cajaInstalar" hidden>
+    <h3 id="tituloInstalar">Instalar en el móvil</h3>
+    <p id="textoInstalar"></p>
+    <ol id="pasosInstalar" hidden></ol>
+    <div class="botonera">
+      <button type="button" class="btn" id="bInstalar" hidden>Instalar</button>
+      <button type="button" class="btn suave" id="bOcultarInstalar">Entendido</button>
+    </div>
+  </div>
+
+  <div class="bloque">
+    <h3>Añadir a mano</h3>
+    <textarea id="nota" rows="2" placeholder="Escribe o pega aquí (también puedes arrastrar imágenes a la página)"></textarea>
+    <div class="botonera">
+      <button type="button" class="btn" id="bGuardar">Guardar</button>
+      <button type="button" class="btn suave" id="bPegar">Pegar del portapapeles</button>
+      <label class="btn suave" style="box-shadow:none" for="ficheros">Elegir imágenes</label>
+      <input type="file" id="ficheros" accept="image/*" multiple hidden>
+    </div>
+  </div>
+
+  <div class="filtros">
+    <button type="button" class="chip on" data-filtro="todo">Todo</button>
+    <button type="button" class="chip" data-filtro="texto">Texto</button>
+    <button type="button" class="chip" data-filtro="enlace">Enlaces</button>
+    <button type="button" class="chip" data-filtro="imagen">Imágenes</button>
+    <input type="search" class="buscador" id="buscar" placeholder="Buscar…" aria-label="Buscar en el buzón">
+  </div>
+
+  <div id="lista"></div>
+
+  <div class="botonera" id="pieLista" hidden>
+    <button type="button" class="btn suave" id="bPersistir">Proteger de borrados automáticos</button>
+    <button type="button" class="btn peligro" id="bVaciar">Vaciar el buzón</button>
+  </div>
+
+  <footer>
+    Todo se guarda en <code>IndexedDB</code>, en este dispositivo: ni las fotos ni el texto salen de aquí.
+    Recibir lo compartido lo hace un <code>service worker</code>, que es también lo que permite instalar la app y abrirla sin conexión.
+    <a href="../index.html">← Volver al índice</a>
+  </footer>
+</div>
+<div id="brindis" role="status" aria-live="polite"></div>
+
+<script src="db.js"></script>
+<script>
+(() => {
+"use strict";
+
+/* ══════════════════════════════════════════════════════════════════════════
+   La página solo pinta y gestiona lo que ya está guardado. Quien recibe lo
+   compartido es sw.js, porque el POST del menú de compartir llega cuando la
+   app puede ni estar abierta.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+const $ = s => document.querySelector(s);
+const DB = self.BuzonDB;
+
+let entradas = [];
+let filtro = "todo";
+let busqueda = "";
+let urlsVivas = [];                       // object URLs a liberar en cada repintado
+const desplegadas = new Set();
+
+/* ---------- avisos ---------- */
+let brindisT = null;
+function brindis(txt){
+  const b = $("#brindis");
+  b.textContent = txt;
+  b.classList.add("ver");
+  clearTimeout(brindisT);
+  brindisT = setTimeout(() => b.classList.remove("ver"), 3000);
+}
+
+/* ---------- formato ---------- */
+const dosD = n => String(n).padStart(2, "0");
+function cuando(ms){
+  const d = new Date(ms), ahora = Date.now(), dif = Math.round((ahora - ms) / 1000);
+  const hora = dosD(d.getHours()) + ":" + dosD(d.getMinutes());
+  if(dif < 60) return "ahora mismo";
+  if(dif < 3600) return "hace " + Math.round(dif / 60) + " min";
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  if(d >= hoy) return "hoy " + hora;
+  const ayer = new Date(hoy); ayer.setDate(ayer.getDate() - 1);
+  if(d >= ayer) return "ayer " + hora;
+  const MESES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+  return d.getDate() + " " + MESES[d.getMonth()] + " " + hora;
+}
+function pesar(bytes){
+  if(!bytes && bytes !== 0) return "—";
+  if(bytes < 1024) return bytes + " B";
+  if(bytes < 1048576) return Math.round(bytes / 1024) + " kB";
+  return (bytes / 1048576).toFixed(1) + " MB";
+}
+const pesoEntrada = e => (e.imagenes || []).reduce((n, i) => n + (i.tam || 0), 0);
+
+/* ══════════════════════════════ pintado ══════════════════════════════ */
+
+async function recargar(){
+  try{ entradas = await DB.listar(); }
+  catch(e){ entradas = []; brindis("No se ha podido leer el buzón: " + e.message); }
+  pintar();
+  medirEspacio();
+}
+
+function pintar(){
+  $("#mTotal").textContent = entradas.length;
+  $("#pieLista").hidden = entradas.length === 0;
+  for(const c of document.querySelectorAll(".chip[data-filtro]"))
+    c.classList.toggle("on", c.dataset.filtro === filtro);
+
+  for(const u of urlsVivas) URL.revokeObjectURL(u);
+  urlsVivas = [];
+
+  const q = busqueda.trim().toLowerCase();
+  const visibles = entradas.filter(e => {
+    if(filtro !== "todo" && e.tipo !== filtro) return false;
+    if(!q) return true;
+    return ((e.titulo || "") + " " + (e.texto || "") + " " + (e.enlace || "") + " " +
+            (e.imagenes || []).map(i => i.nombre).join(" ")).toLowerCase().includes(q);
+  });
+
+  const cont = $("#lista");
+  cont.textContent = "";
+
+  if(!visibles.length){
+    const caja = document.createElement("div");
+    caja.className = "vacio";
+    const t = document.createElement("b");
+    t.textContent = entradas.length ? "Nada con ese filtro" : "El buzón está vacío";
+    caja.appendChild(t);
+    caja.appendChild(document.createTextNode(entradas.length
+      ? "Prueba con otro filtro o borra la búsqueda."
+      : "Comparte algo desde otra app y elige «Buzón», o escribe una nota aquí arriba."));
+    cont.appendChild(caja);
+    return;
+  }
+
+  const ul = document.createElement("ul");
+  ul.className = "lista";
+  for(const e of visibles) ul.appendChild(nodoEntrada(e));
+  cont.appendChild(ul);
+}
+
+function boton(texto, alPulsar, clase){
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "mini" + (clase ? " " + clase : "");
+  b.textContent = texto;
+  b.addEventListener("click", alPulsar);
+  return b;
+}
+
+function nodoEntrada(e){
+  const li = document.createElement("li");
+  li.className = "entrada";
+
+  const cab = document.createElement("div");
+  cab.className = "cabE";
+  const tag = document.createElement("span");
+  tag.className = "tag " + e.tipo;
+  tag.textContent = { texto:"Texto", enlace:"Enlace", imagen:"Imagen" }[e.tipo] || e.tipo;
+  cab.appendChild(tag);
+  const fecha = document.createElement("span");
+  fecha.textContent = cuando(e.fecha);
+  cab.appendChild(fecha);
+  cab.appendChild(Object.assign(document.createElement("span"), { className:"sep" }));
+  if(e.imagenes && e.imagenes.length){
+    const p = document.createElement("span");
+    p.textContent = e.imagenes.length + (e.imagenes.length === 1 ? " foto · " : " fotos · ") + pesar(pesoEntrada(e));
+    cab.appendChild(p);
+  }
+  li.appendChild(cab);
+
+  if(e.titulo){
+    const t = document.createElement("div");
+    t.className = "tituloE";
+    t.textContent = e.titulo;
+    li.appendChild(t);
+  }
+
+  if(e.texto){
+    const t = document.createElement("div");
+    t.className = "textoE" + (desplegadas.has(e.id) ? " todo" : "");
+    t.textContent = e.texto;
+    li.appendChild(t);
+    /* solo ofrecemos “ver más” si de verdad hay más */
+    requestAnimationFrame(() => {
+      if(!desplegadas.has(e.id) && t.scrollHeight > t.clientHeight + 4){
+        t.classList.add("recortado");
+        const mas = boton("Ver todo", () => { desplegadas.add(e.id); pintar(); });
+        mas.style.marginTop = "6px";
+        t.after(mas);
+      }
+    });
+  }
+
+  if(e.enlace){
+    const a = document.createElement("a");
+    a.className = "enlaceE";
+    a.href = e.enlace; a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.textContent = e.enlace;
+    li.appendChild(a);
+  }
+
+  if(e.imagenes && e.imagenes.length){
+    const rej = document.createElement("div");
+    rej.className = "fotos";
+    for(const img of e.imagenes){
+      const url = URL.createObjectURL(img.blob);
+      urlsVivas.push(url);
+      const a = document.createElement("a");
+      a.href = url; a.target = "_blank"; a.rel = "noopener";
+      a.title = img.nombre + " · " + pesar(img.tam);
+      const im = document.createElement("img");
+      im.src = url; im.alt = img.nombre; im.loading = "lazy";
+      a.appendChild(im);
+      rej.appendChild(a);
+    }
+    li.appendChild(rej);
+  }
+
+  /* ---- acciones ---- */
+  const acc = document.createElement("div");
+  acc.className = "accE";
+  const textoPlano = [e.titulo, e.texto, e.enlace].filter(Boolean).join("\n");
+
+  if(textoPlano) acc.appendChild(boton("Copiar", () => copiar(textoPlano)));
+  if(e.enlace){
+    const a = document.createElement("a");
+    a.className = "mini"; a.href = e.enlace; a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.textContent = "Abrir";
+    acc.appendChild(a);
+  }
+  for(const img of (e.imagenes || [])){
+    acc.appendChild(boton(e.imagenes.length > 1 ? "Guardar " + (e.imagenes.indexOf(img) + 1) : "Guardar imagen",
+      () => descargar(img)));
+  }
+  if(navigator.share) acc.appendChild(boton("Reenviar", () => reenviar(e)));
+  acc.appendChild(boton("Borrar", async () => {
+    await DB.borrar(e.id);
+    desplegadas.delete(e.id);
+    await recargar();
+    brindis("Borrado");
+  }, "r"));
+  li.appendChild(acc);
+
+  return li;
+}
+
+/* ══════════════════════════════ acciones ══════════════════════════════ */
+
+async function copiar(txt){
+  try{
+    if(navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(txt);
+    else throw new Error("sin portapapeles");
+    brindis("Copiado");
+  }catch(e){ prompt("Copia a mano:", txt); }
+}
+
+function descargar(img){
+  const url = URL.createObjectURL(img.blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = img.nombre || "imagen";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+async function reenviar(e){
+  const datos = { text: [e.titulo, e.texto].filter(Boolean).join("\n") || undefined,
+                  url: e.enlace || undefined };
+  try{
+    if(e.imagenes && e.imagenes.length){
+      const ficheros = e.imagenes.map(i => new File([i.blob], i.nombre || "imagen", { type:i.tipo }));
+      if(navigator.canShare && navigator.canShare({ files: ficheros })){
+        await navigator.share(Object.assign({ files: ficheros }, datos));
+        return;
+      }
+    }
+    if(!datos.text && !datos.url){ brindis("Este navegador no puede reenviar la imagen"); return; }
+    await navigator.share(datos);
+  }catch(err){ if(err && err.name !== "AbortError") brindis("No se ha podido reenviar"); }
+}
+
+async function guardarSuelto({ texto, ficheros }){
+  const entrada = await DB.construir({ texto: texto || "", ficheros: ficheros || [] });
+  if(!entrada.texto && !entrada.enlace && !entrada.imagenes.length) return false;
+  await DB.anadir(entrada);
+  await recargar();
+  return true;
+}
+
+async function medirEspacio(){
+  let propio = entradas.reduce((n, e) => n + pesoEntrada(e) + (e.texto || "").length, 0);
+  $("#mEspacio").textContent = pesar(propio);
+}
+
+/* ══════════════════════════════ cableado ══════════════════════════════ */
+
+$("#bGuardar").addEventListener("click", async () => {
+  const txt = $("#nota").value.trim();
+  if(!txt){ $("#nota").focus(); return; }
+  await guardarSuelto({ texto: txt });
+  $("#nota").value = "";
+  brindis("Guardado");
+});
+
+$("#ficheros").addEventListener("change", async ev => {
+  const fs = Array.from(ev.target.files || []);
+  ev.target.value = "";
+  if(!fs.length) return;
+  await guardarSuelto({ texto: $("#nota").value.trim(), ficheros: fs });
+  $("#nota").value = "";
+  brindis(fs.length + (fs.length === 1 ? " imagen guardada" : " imágenes guardadas"));
+});
+
+$("#bPegar").addEventListener("click", async () => {
+  try{
+    if(navigator.clipboard && navigator.clipboard.read){
+      const trozos = await navigator.clipboard.read();
+      const ficheros = [];
+      let texto = "";
+      for(const t of trozos){
+        const tipoImg = t.types.find(x => x.startsWith("image/"));
+        if(tipoImg){
+          const b = await t.getType(tipoImg);
+          ficheros.push(new File([b], "portapapeles." + tipoImg.split("/")[1], { type: tipoImg }));
+        }else if(t.types.includes("text/plain")){
+          texto += (texto ? "\n" : "") + await (await t.getType("text/plain")).text();
+        }
+      }
+      if(ficheros.length || texto){
+        await guardarSuelto({ texto, ficheros });
+        brindis("Pegado en el buzón");
+        return;
+      }
+    }
+    const txt = await navigator.clipboard.readText();
+    if(txt && txt.trim()){ await guardarSuelto({ texto: txt }); brindis("Pegado en el buzón"); }
+    else brindis("El portapapeles está vacío");
+  }catch(e){ brindis("El navegador no deja leer el portapapeles; pega en el recuadro"); }
+});
+
+/* pegar con Ctrl+V en cualquier parte */
+document.addEventListener("paste", async ev => {
+  if(ev.target && /^(INPUT|TEXTAREA)$/.test(ev.target.tagName)) return;
+  const ficheros = Array.from((ev.clipboardData && ev.clipboardData.files) || []);
+  const texto = ev.clipboardData ? ev.clipboardData.getData("text/plain") : "";
+  if(!ficheros.length && !texto.trim()) return;
+  ev.preventDefault();
+  await guardarSuelto({ texto, ficheros });
+  brindis("Pegado en el buzón");
+});
+
+/* arrastrar y soltar */
+let arrastres = 0;
+document.addEventListener("dragenter", e => { e.preventDefault(); if(++arrastres) document.body.classList.add("soltando"); });
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("dragleave", () => { if(--arrastres <= 0){ arrastres = 0; document.body.classList.remove("soltando"); } });
+document.addEventListener("drop", async e => {
+  e.preventDefault();
+  arrastres = 0; document.body.classList.remove("soltando");
+  const ficheros = Array.from(e.dataTransfer.files || []).filter(f => f.type.startsWith("image/"));
+  const texto = e.dataTransfer.getData("text/plain") || e.dataTransfer.getData("text/uri-list") || "";
+  if(!ficheros.length && !texto.trim()) return;
+  await guardarSuelto({ texto, ficheros });
+  brindis("Soltado en el buzón");
+});
+
+for(const c of document.querySelectorAll(".chip[data-filtro]"))
+  c.addEventListener("click", () => { filtro = c.dataset.filtro; pintar(); });
+$("#buscar").addEventListener("input", e => { busqueda = e.target.value; pintar(); });
+
+$("#bVaciar").addEventListener("click", async () => {
+  if(!confirm("¿Vaciar el buzón entero? Se borran " + entradas.length + " entrada(s) de este dispositivo.")) return;
+  await DB.vaciar();
+  desplegadas.clear();
+  await recargar();
+  brindis("Buzón vacío");
+});
+
+$("#bPersistir").addEventListener("click", async () => {
+  if(!navigator.storage || !navigator.storage.persist){ brindis("Este navegador no ofrece esa opción"); return; }
+  const ok = await navigator.storage.persist();
+  brindis(ok ? "Protegido: el navegador no lo borrará por falta de espacio"
+             : "El navegador no lo ha concedido (suele darlo al instalar la app)");
+});
+
+/* ══════════════════════════════ instalación ══════════════════════════════ */
+
+const instalada = () => matchMedia("(display-mode: standalone)").matches ||
+                        matchMedia("(display-mode: minimal-ui)").matches ||
+                        navigator.standalone === true;
+const esIOS = /iP(hone|ad|od)/.test(navigator.userAgent) ||
+              (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let promptDiferido = null;
+
+function mostrarInstalar(modo){
+  if(localStorage.getItem("buzon.instalar.oculto") === "1" && modo !== "boton") return;
+  const caja = $("#cajaInstalar"), pasos = $("#pasosInstalar");
+  caja.hidden = false;
+  pasos.textContent = "";
+  $("#bInstalar").hidden = modo !== "boton";
+
+  if(modo === "boton"){
+    $("#tituloInstalar").textContent = "Instalar en el móvil";
+    $("#textoInstalar").textContent = "Instálala y el «Buzón» aparecerá en el menú de compartir de las demás apps.";
+  }else if(modo === "ios"){
+    $("#tituloInstalar").textContent = "En iPhone hay un límite";
+    $("#textoInstalar").textContent = "Puedes añadirla a la pantalla de inicio (Compartir → «Añadir a pantalla de inicio»), " +
+      "pero iOS no deja que una web aparezca en el menú de compartir: para eso hace falta Android, o pegar el contenido a mano aquí.";
+  }else{
+    $("#tituloInstalar").textContent = "Cómo instalarla";
+    $("#textoInstalar").textContent = "Si no sale el botón de instalar, hazlo desde el menú del navegador:";
+    for(const p of ["Abre el menú (⋮) de Chrome, Edge o Samsung Internet.",
+                    "Pulsa «Instalar aplicación» o «Añadir a la pantalla de inicio».",
+                    "Al compartir desde otra app, elige «Buzón» en la lista."]){
+      const li = document.createElement("li"); li.textContent = p; pasos.appendChild(li);
+    }
+    pasos.hidden = false;
+  }
+}
+
+window.addEventListener("beforeinstallprompt", ev => {
+  ev.preventDefault();
+  promptDiferido = ev;
+  mostrarInstalar("boton");
+});
+window.addEventListener("appinstalled", () => {
+  promptDiferido = null;
+  $("#cajaInstalar").hidden = true;
+  brindis("Instalada. Ya sale en el menú de compartir.");
+});
+
+$("#bInstalar").addEventListener("click", async () => {
+  if(!promptDiferido) return;
+  promptDiferido.prompt();
+  const { outcome } = await promptDiferido.userChoice;
+  promptDiferido = null;
+  $("#bInstalar").hidden = true;
+  if(outcome !== "accepted") brindis("Puedes instalarla luego desde el menú del navegador");
+});
+$("#bOcultarInstalar").addEventListener("click", () => {
+  $("#cajaInstalar").hidden = true;
+  try{ localStorage.setItem("buzon.instalar.oculto", "1"); }catch(e){}
+});
+
+/* ══════════════════════════════ service worker ══════════════════════════════ */
+
+function estadoSW(clase, txt){
+  const s = $("#estadoSW");
+  s.textContent = "";
+  const p = document.createElement("span");
+  p.className = "punto " + clase;
+  s.appendChild(p);
+  s.appendChild(document.createTextNode(txt));
+}
+
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("sw.js").then(() => {
+    estadoSW("on", instalada() ? "Instalada · recibe compartidos" : "Lista para instalar");
+  }).catch(e => {
+    estadoSW("err", "Sin service worker");
+    brindis("No se ha podido registrar el service worker: " + e.message);
+  });
+  navigator.serviceWorker.addEventListener("message", ev => {
+    if(ev.data && ev.data.tipo === "nueva-entrada"){ recargar(); brindis("Algo nuevo en el buzón"); }
+  });
+}else{
+  estadoSW("err", "Navegador sin soporte");
+}
+
+/* ══════════════════════════════ arranque ══════════════════════════════ */
+
+(async () => {
+  const par = new URLSearchParams(location.search);
+
+  /* lo compartido ya lo ha guardado el worker; aquí solo avisamos */
+  if(par.has("recibido")){
+    const n = Number(par.get("recibido"));
+    brindis(par.get("fallo") ? "No se ha podido guardar: " + par.get("fallo")
+                             : n ? "Guardado en el buzón" : "No venía nada que guardar");
+  }
+  /* por si algún día llega un compartir por GET, o alguien monta el enlace a mano */
+  else if(par.has("text") || par.has("title") || par.has("url")){
+    await guardarSuelto({ texto: [par.get("title"), par.get("text"), par.get("url")].filter(Boolean).join("\n") });
+    brindis("Guardado en el buzón");
+  }
+  if(location.search) history.replaceState(null, "", location.pathname);
+
+  await recargar();
+
+  if(!instalada() && !promptDiferido) setTimeout(() => { if(!promptDiferido) mostrarInstalar(esIOS ? "ios" : "manual"); }, 1200);
+})();
+
+/* al volver a la app, refrescar por si llegó algo mientras estaba en segundo plano */
+document.addEventListener("visibilitychange", () => { if(!document.hidden) recargar(); });
+
+})();
+</script>
+</body>
+</html>
